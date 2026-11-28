@@ -168,6 +168,7 @@ Lokra recognises its own entry by its arguments: a server whose `args` contain b
 | `--client` | Where to add it: `claude-code` (default), `claude-desktop`, `cursor`, `vscode` or `windsurf`. |
 | `--name` | The server name in the client. Default: `lokra-<agent>`. |
 | `--purpose` | A declared purpose-of-use, added to the agent's session token and recorded on every request. |
+| `--rows` | For an agent that [locks rows per request](/docs/row-locks#lock-rows-per-request): the value of its lock column this client sees. Required for such an agent. |
 | `--print` | Print the config entry instead of writing it. Skips the login check. |
 | `--no-check` | Skip logging in as the agent. |
 | `--force` | Replace a server of the same name that is not Lokra. |

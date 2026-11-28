@@ -33,7 +33,7 @@ sys.path.insert(0, str(ROOT / "src"))
 NAV = [
     ("Getting started", ["index", "quickstart", "install"]),
     ("Self-hosting", ["connect-database", "policies", "masking", "row-locks", "approvals"]),
-    ("Running agents", ["connect-clients", "production", "stop-agents", "slack", "audit", "ci"]),
+    ("Running agents", ["connect-clients", "customer-agents", "production", "stop-agents", "slack", "audit", "ci"]),
     ("Lokra Cloud", ["cloud", "cloud-gates", "cloud-alerts", "cloud-team", "cloud-activity", "cloud-billing"]),
     ("Reference", ["cli", "policy-reference", "mcp-tools", "environment", "security-model", "troubleshooting"]),
 ]

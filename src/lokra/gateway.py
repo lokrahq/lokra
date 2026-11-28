@@ -11,7 +11,7 @@ from typing import Any
 
 import psycopg
 
-from . import controls, sqlcheck, tokens
+from . import changes, controls, identity, scope, sqlcheck, tokens
 from .config import AgentPolicy, Config, ConfigError, table_key
 from .ledger import Ledger
 from .masking import Masker
@@ -36,21 +36,32 @@ def _jsonable(v: Any) -> Any:
 
 
 class Gateway:
-    def __init__(self, cfg: Config, token: str | None):
+    def __init__(self, cfg: Config, token: str | None, user_token: str | None = None):
         self.cfg = cfg
         self.key = cfg.signing_key()
+        self.scope_key = scope.key(self.key)
         self.token = token
+        self.user_token = user_token
         self.ledger = Ledger(cfg.ledger_path, self.key)
         self.masker = Masker(cfg.masking_columns, cfg.masking_detectors)
         self.masked_columns = {c for c, rule in cfg.masking_columns.items() if rule != "none"}
 
     def _identity(self, tool: str) -> tuple[dict, AgentPolicy]:
         try:
-            claims = tokens.verify(self.key, self.token)
+            claims = identity.agent_claims(self.cfg, self.key, self.token)
             agent = self.cfg.agent(claims["agent"])
-        except (tokens.TokenError, ConfigError) as e:
+        except (tokens.TokenError, identity.IdentityError, ConfigError) as e:
             self.ledger.append({"event": "denied", "tool": tool, "reason": str(e)})
             raise GatewayError(f"access denied: {e}") from None
+        try:
+            login = identity.login_claims(self.cfg, self.user_token) if self.user_token else None
+            rows = identity.rows_for(agent, claims, login)
+        except identity.IdentityError as e:
+            self.ledger.append({"event": "denied", "tool": tool, "agent": agent.name, "reason": str(e)})
+            raise GatewayError(f"access denied: {e}") from None
+        claims = {**claims, "rows": rows}
+        if login:
+            claims["sub"] = login.get("email") or login["sub"]
         purpose = claims.get("purpose")
         if self.cfg.require_purpose and not purpose:
             reason = "a declared purpose-of-use is required for this request"
@@ -68,7 +79,7 @@ class Gateway:
             raise GatewayError(f"stopped: {reason}")
         return claims, agent
 
-    def _connect(self, agent: AgentPolicy, read_only: bool) -> psycopg.Connection:
+    def _connect(self, agent: AgentPolicy, read_only: bool, rows: list[str] | None = None) -> psycopg.Connection:
         password = self.cfg.db_secrets().get(agent.role)
         if not password:
             raise GatewayError(f"agent '{agent.name}' is not provisioned; run `lokra provision`")
@@ -76,6 +87,8 @@ class Gateway:
                                user=agent.role, password=password, connect_timeout=5,
                                application_name=f"lokra:{agent.name}")
         conn.read_only = read_only
+        if rows is not None:
+            scope.apply(conn, self.scope_key, agent.role, rows)
         return conn
 
     def _base(self, claims: dict, agent: AgentPolicy, tool: str) -> dict:
@@ -83,7 +96,13 @@ class Gateway:
                 "token_id": claims.get("jti"), "tool": tool}
         if claims.get("purpose"):
             base["purpose"] = claims["purpose"]
+        if claims.get("rows") is not None:
+            base["rows"] = claims["rows"]
         return base
+
+    def _same_rows(self, record: dict, claims: dict) -> bool:
+        """A write proposed for one customer's rows stays invisible to requests for any other's."""
+        return set(record.get("rows") or []) == set(claims.get("rows") or [])
 
     def _db_error(self, base: dict, sql_text: str, e: psycopg.Error) -> GatewayError:
         msg = getattr(getattr(e, "diag", None), "message_primary", None) or str(e).splitlines()[0]
@@ -93,9 +112,12 @@ class Gateway:
 
     def whoami(self) -> dict:
         claims, agent = self._identity("whoami")
-        return {"agent": agent.name, "description": agent.description, "on_behalf_of": claims.get("sub"),
-                "purpose": claims.get("purpose"), "expires_in_seconds": int(claims["exp"] - time.time()),
-                "max_rows": agent.max_rows}
+        out = {"agent": agent.name, "description": agent.description, "on_behalf_of": claims.get("sub"),
+               "purpose": claims.get("purpose"), "expires_in_seconds": int(claims["exp"] - time.time()),
+               "max_rows": agent.max_rows}
+        if claims.get("rows") is not None:
+            out["rows"] = agent.rows.describe(claims["rows"])
+        return out
 
     def list_tables(self) -> dict:
         claims, agent = self._identity("list_tables")
@@ -114,7 +136,7 @@ class Gateway:
         self.ledger.append({**base, "event": "listed_tables", "tables": sorted(tables)})
         note = "Some values are masked."
         if agent.rows:
-            note = f"You only see {agent.rows.describe()}. " + note
+            note = f"You only see {agent.rows.describe(claims.get('rows'))}. " + note
         return {"tables": tables, "note": note}
 
     def query(self, sql_text: str) -> dict:
@@ -128,7 +150,7 @@ class Gateway:
             raise GatewayError(str(e)) from None
         started = time.monotonic()
         try:
-            with self._connect(agent, read_only=True) as conn:
+            with self._connect(agent, read_only=True, rows=claims.get("rows")) as conn:
                 cur = conn.execute(sql_text, prepare=True)
                 columns = [d.name for d in (cur.description or [])]
                 rows = cur.fetchmany(agent.max_rows + 1)
@@ -155,12 +177,13 @@ class Gateway:
                                 "reason": str(e)})
             raise GatewayError(str(e)) from None
         try:
-            with self._connect(agent, read_only=False) as conn:
-                cur = conn.execute(sql_text, prepare=True)
-                would_affect = cur.rowcount
+            with self._connect(agent, read_only=False, rows=claims.get("rows")) as conn:
+                plan = changes.plan(conn, sql_text, self.masked_columns)
+                would_affect, captured = changes.dry_run(conn, plan, sql_text)
                 conn.rollback()
         except psycopg.Error as e:
             raise self._db_error(base, sql_text, e) from None
+        preview = changes.preview(captured, self.masker) if captured else None
         if would_affect == 0:
             checked.warnings.append("changes no rows: they may not exist, or be outside this agent's scope")
         write_id = "w_" + secrets.token_hex(4)
@@ -170,6 +193,12 @@ class Gateway:
                   "sql": sql_text, "reason": reason, "statement": checked.statement, "tables": checked.tables,
                   "would_affect_rows": would_affect, "warnings": checked.warnings, "approvals_needed": needed,
                   "approvals": [], "created_at": time.time(), "token_id": claims.get("jti")}
+        if claims.get("rows") is not None:
+            record.update(rows=claims["rows"], scope=f"{agent.rows.column} {', '.join(claims['rows'])}")
+        if preview:
+            record["preview"] = preview
+        else:
+            record["preview_note"] = f"no row preview: {plan.reason}"
         auto = rule.automatic(checked.statement, would_affect)
         if auto:
             limit = f"{rule.auto_max_rows} row" + ("" if rule.auto_max_rows == 1 else "s")
@@ -189,22 +218,26 @@ class Gateway:
         else:
             next_step = (f"A human must approve this with `lokra approve {write_id}`. "
                          f"Then call execute_write with this write_id.")
-        return {"write_id": write_id, "status": record["status"], "would_affect_rows": would_affect,
-                "approvals_needed": 0 if auto else needed, "warnings": checked.warnings, "next_step": next_step}
+        out = {"write_id": write_id, "status": record["status"], "would_affect_rows": would_affect,
+               "approvals_needed": 0 if auto else needed, "warnings": checked.warnings, "next_step": next_step}
+        if preview:
+            out["preview"] = preview
+        return out
 
     def write_status(self, write_id: str) -> dict:
         claims, agent = self._identity("write_status")
         record = _load_pending(self.cfg, write_id)
-        if record["agent"] != agent.name:
+        if record["agent"] != agent.name or not self._same_rows(record, claims):
             raise GatewayError("unknown write_id")
         if record["status"] == "approved" and time.time() - record.get("approved_at", 0) > self.cfg.approval_ttl_seconds:
             record = {**record, "status": "expired"}
         return self._describe(record)
 
     def _describe(self, record: dict) -> dict:
-        out = {k: record[k] for k in ("id", "status", "statement", "tables", "reason", "on_behalf_of",
+        out = {k: record[k] for k in ("id", "status", "statement", "tables", "reason", "on_behalf_of", "scope",
                                       "approved_by", "denied_by", "would_affect_rows", "affected_rows",
-                                      "warnings", "approvals_needed", "failure") if record.get(k) is not None}
+                                      "warnings", "approvals_needed", "failure", "preview", "undone_by")
+               if record.get(k) is not None}
         if record.get("approvals"):
             out["approvals"] = [a["by"] for a in record["approvals"]]
         out["sql"] = self.masker.scrub_text(record["sql"])
@@ -214,7 +247,7 @@ class Gateway:
         claims, agent = self._identity("execute_write")
         base = self._base(claims, agent, "execute_write")
         record = _load_pending(self.cfg, write_id)
-        if record["agent"] != agent.name:
+        if record["agent"] != agent.name or not self._same_rows(record, claims):
             raise GatewayError("unknown write_id")
         refusal = None
         if record["status"] != "approved":
@@ -229,9 +262,10 @@ class Gateway:
         sqlcheck.check_write(record["sql"])
         approved_rows = record.get("would_affect_rows")
         try:
-            with self._connect(agent, read_only=False) as conn:
-                cur = conn.execute(record["sql"], prepare=True)
-                affected = cur.rowcount
+            with self._connect(agent, read_only=False, rows=record.get("rows")) as conn:
+                plan = changes.plan(conn, record["sql"], self.masked_columns)
+                keep = approved_rows is not None and approved_rows <= changes.MAX_CAPTURE_ROWS
+                affected, captured = changes.run(conn, plan, record["sql"], capture=keep)
                 grew = approved_rows is not None and affected > approved_rows
                 if grew:
                     conn.rollback()
@@ -250,9 +284,15 @@ class Gateway:
                                 "approved_rows": approved_rows, "would_change": affected})
             raise GatewayError(f"{failure}. Propose it again for a fresh approval.")
         record.update(status="executed", executed_at=time.time(), affected_rows=affected)
+        if captured:
+            record["undo_until"] = changes.save_undo(self.cfg, write_id, captured)
+        else:
+            record["undo_note"] = (f"cannot be undone: {plan.reason}" if plan.reason
+                                   else f"cannot be undone: it changes more than {changes.MAX_CAPTURE_ROWS} rows")
         _save_pending(self.cfg, record)
         self.ledger.append({**base, "event": "write_executed", "write_id": write_id,
-                            "approved_by": record.get("approved_by"), "affected_rows": affected})
+                            "approved_by": record.get("approved_by"), "affected_rows": affected,
+                            "undo": bool(captured)})
         return {"write_id": write_id, **self._describe(record)}
 
 
@@ -283,6 +323,30 @@ def list_pending(cfg: Config) -> list[dict]:
     return sorted(records, key=lambda r: r["created_at"])
 
 
+def undo_write(cfg: Config, write_id: str, admin_dsn: str, by: str) -> dict:
+    """Put back what an executed write changed, as the admin, since the agent may not hold the opposite grant."""
+    from .introspect import connect
+    from .provision import ensure_same_database
+    record = _load_pending(cfg, write_id)
+    if record["status"] != "executed":
+        raise GatewayError(f"write {write_id} is '{record['status']}', so there is nothing to undo")
+    ledger = Ledger(cfg.ledger_path, cfg.signing_key())
+    entry = {"write_id": write_id, "agent": record["agent"], "on_behalf_of": record.get("on_behalf_of"),
+             "decided_by": by}
+    try:
+        with connect(admin_dsn, autocommit=True) as conn:
+            ensure_same_database(conn, cfg)
+            restored = changes.undo(conn, cfg, write_id)
+    except changes.UndoError as e:
+        ledger.append({"event": "undo_refused", **entry, "reason": str(e)})
+        raise GatewayError(str(e)) from None
+    record.update(status="undone", undone_by=by, undone_at=time.time())
+    record.pop("undo_until", None)
+    _save_pending(cfg, record)
+    ledger.append({"event": "write_undone", **entry, "restored_rows": restored})
+    return record
+
+
 def _person(by: str) -> str:
     """The same person may approve from the terminal, Slack or Cloud; the channel does not make them two people."""
     return re.sub(r"\s*\((?:cloud|slack|dashboard)\)$", "", by).strip().lower()
@@ -295,6 +359,8 @@ def decide(cfg: Config, write_id: str, approve: bool, by: str) -> dict:
         raise GatewayError(f"write {write_id} is already '{record['status']}'")
     entry = {"write_id": write_id, "agent": record["agent"], "on_behalf_of": record.get("on_behalf_of"),
              "decided_by": by}
+    if record.get("rows") is not None:
+        entry["rows"] = record["rows"]
     if approve:
         approvals = record.setdefault("approvals", [])
         if any(_person(a["by"]) == _person(by) for a in approvals):

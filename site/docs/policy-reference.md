@@ -24,6 +24,8 @@ Lokra keeps its state in a folder next to the policy called `.lokra`, unless you
 | `approval_ttl_seconds` | whole number | `3600` | Seconds an approved write stays executable, counted from its final approval. After that it expires. |
 | `require_purpose` | true or false | `false` | When true, every request's token must carry a declared purpose of use, or it is refused. |
 | `slack` | mapping | none | Channel and approvers for `lokra slack`. See [slack](#slack). |
+| `issuers` | mapping | none | Apps that may sign their own agent tokens. See [issuers](#issuers). |
+| `identity` | mapping, or a list of them | none | Identity providers whose login tokens Lokra accepts. See [identity](#identity). |
 
 An agent setting Lokra does not recognise, such as a typo like `max_row`, is an error, and so is a masking strategy it does not know. Unknown top-level keys are ignored. See [validation errors](#validation-errors).
 
@@ -78,13 +80,23 @@ Columns in `read` must be a YAML list, such as `[id, name, email]`. A comma-sepa
       tables: {accounts: id}
 ```
 
+To take the value from each request instead of the policy:
+
+```yaml
+    rows:
+      column: account_id
+      per_request: true
+```
+
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `column` | string | required | The column that holds each row's scope. |
-| `values` | list of numbers or strings, or a single value | required, at least one | The agent sees only rows whose column holds one of these. |
+| `values` | list of numbers or strings, or a single value | required unless `per_request` | The agent sees only rows whose column holds one of these. |
+| `per_request` | true or false | `false`, or `true` when `claim` is set | Each request names its values instead, in its token or the user's login token. Cannot be combined with `values`. |
+| `claim` | string | `rows` | For `per_request`: the claim that holds the values in a login token or an app's own token, such as `org_id`. A claim with dots, such as `app_metadata.tenant_id`, is read as a path when no claim has that exact name. |
 | `tables` | mapping of table to column | none | Tables that name the scope column differently. |
 
-The lock applies to every table in the agent's `read` or `write` that has the column. See [row locks](/docs/row-locks).
+The lock applies to every table in the agent's `read` or `write` that has the column. See [row locks](/docs/row-locks) and [agents for your customers](/docs/customer-agents).
 
 ### approval
 
@@ -139,6 +151,37 @@ slack:
 
 Both are required by `lokra slack` and ignored by every other command. See [approve in Slack](/docs/slack).
 
+## issuers
+
+```yaml
+issuers:
+  webapp:
+    agents: [support-bot]
+```
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| issuer name | mapping | none | An app that signs its own agent tokens with a key from `lokra issuer-key <name>`. The name may use letters, numbers, `-` and `_`, and goes in each token's `kid` header. |
+| `agents` | list of agent names | required | The agents this app may mint tokens for. |
+
+See [agents for your customers](/docs/customer-agents#your-app-has-its-own-login).
+
+## identity
+
+```yaml
+identity:
+  issuer: https://acme.au.auth0.com/
+  audience: https://api.acme.com
+```
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `issuer` | string | required | The provider's address, exactly as it appears in the `iss` claim of its tokens, starting with `https://`. |
+| `audience` | string | none | When set, a login token must name it in `aud`. Set it whenever your provider issues tokens for several apps. |
+| `jwks_url` | string | found from the issuer | Where the provider publishes its signing keys. Lokra reads it from `<issuer>/.well-known/openid-configuration` unless you set it. |
+
+List several providers to accept login tokens from each. See [agents for your customers](/docs/customer-agents#your-users-sign-in-with-an-identity-provider).
+
 ## A complete example
 
 ```yaml
@@ -184,7 +227,12 @@ Lokra checks the file each time a command loads it, and prints the first problem
 |---|---|
 | `config not found: /path/to/policies.yaml` | No policy at that path. Run the command from the folder that holds it, or pass `--config`. |
 | `table name 'a.b.c' should be 'table' or 'schema.table'` | A table name with more than one dot, or an empty part. |
-| `support-bot: rows needs a column and at least one value, e.g. rows: {column: org_id, values: [42]}` | `rows` is missing `column` or `values`, has an empty list, or is not a mapping. |
+| `support-bot: rows needs a column, and either values or per_request: true, e.g. rows: {column: org_id, values: [42]}` | `rows` has no `column`, or is not a mapping. |
+| `support-bot: rows needs at least one value, e.g. rows: {column: org_id, values: [42]}, or per_request: true to take it from each request` | `rows` has no `values`, or an empty list, and is not per request. |
+| `support-bot: rows has both values and per_request; use values for a fixed lock, or per_request: true to take the org_id from each request` | A lock can be fixed or per request, not both. |
+| `support-bot: unknown rows setting claims; rows can have column, values, per_request, claim and tables` | A key under `rows` that Lokra does not know. |
+| `issuer webapp lists ops-bot, which the policy does not define` | An issuer's `agents` names an agent that is not in the policy. |
+| `identity issuer should be the provider's https:// address, as in identity: {…}` | `identity.issuer` is missing or is not an `https://` address. |
 | `support-bot: row values must be numbers or strings` | A value in `rows.values` is `true`, `false`, a decimal or a nested list. |
 | `support-bot: rows.tables maps a table to the column that holds its scope` | `rows.tables` is a list instead of a mapping. |
 | `support-bot: clinic_ids was replaced by rows, e.g. rows: {column: clinic_id, values: [1, 2], tables: {clinics: id}}` | A policy from an early version of Lokra. Replace `clinic_ids` with the `rows` rule shown. |

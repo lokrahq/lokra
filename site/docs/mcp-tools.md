@@ -71,6 +71,7 @@ Shows which identity the agent has and when its access ends. It takes no inputs.
 | `purpose` | The declared purpose, or `null` |
 | `expires_in_seconds` | Seconds until the token expires |
 | `max_rows` | The most rows a single `query` returns |
+| `rows` | For an agent that [locks rows per request](/docs/row-locks#lock-rows-per-request): the rows this request may see, such as `rows where account_id in ['42']`. Absent otherwise. |
 
 ## list_tables
 
@@ -167,7 +168,15 @@ Proposes one `INSERT`, `UPDATE` or `DELETE`. Lokra runs it as the agent's role i
   "would_affect_rows": 3,
   "approvals_needed": 1,
   "warnings": [],
-  "next_step": "A human must approve this with `lokra approve w_4de7597e`. Then call execute_write with this write_id."
+  "next_step": "A human must approve this with `lokra approve w_4de7597e`. Then call execute_write with this write_id.",
+  "preview": {
+    "statement": "update",
+    "table": "orders",
+    "key": ["id"],
+    "columns": ["id", "status"],
+    "rows": [{"before": ["41", "booked"], "after": ["41", "cancelled"]}],
+    "total": 3
+  }
 }
 ```
 
@@ -179,6 +188,7 @@ Proposes one `INSERT`, `UPDATE` or `DELETE`. Lokra runs it as the agent's role i
 | `approvals_needed` | `0` if already approved, `1` for one person, `2` for two different people |
 | `warnings` | Anything worth a second look; see below |
 | `next_step` | What the agent should do next, in plain words |
+| `preview` | The first 5 rows the write changes, masked: the key and changed columns before and after for an update, the new rows for an insert (`before` is absent), the removed rows for a delete (`after` is absent). Absent when Lokra cannot show them; see [the rows it changes](/docs/approvals#the-rows-it-changes). |
 
 When the agent's [approval rules](/docs/approvals) let a small write through, the same call comes back already approved:
 

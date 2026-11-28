@@ -25,15 +25,18 @@ locked-down identity instead, and puts these controls on every request:
 
 1. **Scoped identity.** Each agent logs in as its own Postgres role with only the tables,
    columns and rows its policy allows. Agents receive a short-lived signed token, never a password.
+   A row lock can also follow each request, so one agent serves all your customers and sees only
+   the signed-in customer's rows, checked by Postgres against the user's login.
 2. **Masking.** Emails, phone numbers, payment cards, IBANs, US Social Security numbers and
    Australian Medicare and IHI numbers are masked in results, including inside free-text notes,
    JSON and arrays. A masked column can only be read as itself, so a query cannot slip it out
    through a function, an alias or `row_to_json`. Cards, IBANs and health identifiers are
    checksum-validated, so ordinary numbers are left alone.
-3. **Human approval for writes.** INSERT, UPDATE and DELETE are dry-run, shown with the
-   number of rows they would change, and only run after a person approves them. Rules can let
-   small writes through on their own or require two people, and a write that would change more
-   rows than were approved is rolled back.
+3. **Human approval for writes.** INSERT, UPDATE and DELETE are dry-run, shown with the rows
+   they would change, before and after and masked, and only run after a person approves them.
+   Rules can let small writes through on their own or require two people, a write that would
+   change more rows than were approved is rolled back, and an executed write can be undone for
+   7 days.
 4. **Tamper-evident audit ledger, with reporting.** Every request is written to a hash-chained,
    signed log, and `lokra report` turns it into a per-agent activity and risk summary.
 5. **Purpose of use.** An agent's token can carry a declared purpose. The policy can require one
@@ -282,8 +285,8 @@ port 8787 with the `policies.yaml` in `/work`, and keeps its state (signing key,
 pending writes, ledger) in `/work/.lokra`, so mount a directory that persists:
 
 ```bash
-docker run -d --name lokra -p 8787:8787 --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/lokrahq/lokra:0.8.3
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/lokrahq/lokra:0.8.3 mint-token support-bot
+docker run -d --name lokra -p 8787:8787 --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/lokrahq/lokra:0.8.4
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/lokrahq/lokra:0.8.4 mint-token support-bot
 ```
 
 The database host in the policy has to be reachable from the container, so not `127.0.0.1`. Any

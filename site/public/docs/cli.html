@@ -35,7 +35,7 @@
 </header>
 <div class="wrap docs-shell">
   <aside class="docs-side" id="docs-side">
-    <nav class="docs-nav" aria-label="Docs"><p>Getting started</p><ul><li><a href="/docs/">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/install">Install</a></li></ul><p>Self-hosting</p><ul><li><a href="/docs/connect-database">Connect your database</a></li><li><a href="/docs/policies">Write a policy</a></li><li><a href="/docs/masking">Masking</a></li><li><a href="/docs/row-locks">Row locks</a></li><li><a href="/docs/approvals">Approve writes</a></li></ul><p>Running agents</p><ul><li><a href="/docs/connect-clients">Connect AI clients</a></li><li><a href="/docs/production">Run in production</a></li><li><a href="/docs/stop-agents">Stop an agent</a></li><li><a href="/docs/slack">Approve in Slack</a></li><li><a href="/docs/audit">Audit ledger and reports</a></li><li><a href="/docs/ci">Use Lokra in CI</a></li></ul><p>Lokra Cloud</p><ul><li><a href="/docs/cloud">Lokra Cloud</a></li><li><a href="/docs/cloud-gates">Connect a gate</a></li><li><a href="/docs/cloud-alerts">Approve from your phone</a></li><li><a href="/docs/cloud-team">Team and roles</a></li><li><a href="/docs/cloud-activity">Activity and export</a></li><li><a href="/docs/cloud-billing">Plans and billing</a></li></ul><p>Reference</p><ul><li><a href="/docs/cli" class="on" aria-current="page">CLI reference</a></li><li><a href="/docs/policy-reference">Policy file reference</a></li><li><a href="/docs/mcp-tools">MCP tools reference</a></li><li><a href="/docs/environment">Environment variables</a></li><li><a href="/docs/security-model">Security model</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li></ul></nav>
+    <nav class="docs-nav" aria-label="Docs"><p>Getting started</p><ul><li><a href="/docs/">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/install">Install</a></li></ul><p>Self-hosting</p><ul><li><a href="/docs/connect-database">Connect your database</a></li><li><a href="/docs/policies">Write a policy</a></li><li><a href="/docs/masking">Masking</a></li><li><a href="/docs/row-locks">Row locks</a></li><li><a href="/docs/approvals">Approve writes</a></li></ul><p>Running agents</p><ul><li><a href="/docs/connect-clients">Connect AI clients</a></li><li><a href="/docs/customer-agents">Agents for your customers</a></li><li><a href="/docs/production">Run in production</a></li><li><a href="/docs/stop-agents">Stop an agent</a></li><li><a href="/docs/slack">Approve in Slack</a></li><li><a href="/docs/audit">Audit ledger and reports</a></li><li><a href="/docs/ci">Use Lokra in CI</a></li></ul><p>Lokra Cloud</p><ul><li><a href="/docs/cloud">Lokra Cloud</a></li><li><a href="/docs/cloud-gates">Connect a gate</a></li><li><a href="/docs/cloud-alerts">Approve from your phone</a></li><li><a href="/docs/cloud-team">Team and roles</a></li><li><a href="/docs/cloud-activity">Activity and export</a></li><li><a href="/docs/cloud-billing">Plans and billing</a></li></ul><p>Reference</p><ul><li><a href="/docs/cli" class="on" aria-current="page">CLI reference</a></li><li><a href="/docs/policy-reference">Policy file reference</a></li><li><a href="/docs/mcp-tools">MCP tools reference</a></li><li><a href="/docs/environment">Environment variables</a></li><li><a href="/docs/security-model">Security model</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li></ul></nav>
   </aside>
   <main class="docs-main">
     <p class="docs-eyebrow">Reference</p>
@@ -143,7 +143,7 @@
 <h2 id="lokra-mint-token">lokra mint-token<a class="anchor" href="#lokra-mint-token" title="Permanent link">#</a></h2>
 <p>Issue a short-lived token for an agent.</p>
 <div class="hl" data-lang="text"><div class="code-head"><span>Usage</span></div><pre><span></span><code>lokra mint-token [-h] [--on-behalf-of ON_BEHALF_OF] [--ttl TTL]
-                        [--purpose PURPOSE]
+                        [--purpose PURPOSE] [--rows VALUE]
                         agent
 </code></pre></div>
 
@@ -171,11 +171,39 @@
 <td><code>--purpose</code></td>
 <td>declared purpose-of-use, recorded on every request</td>
 </tr>
+<tr>
+<td><code>--rows</code></td>
+<td>for an agent with per_request rows: a value of its lock column this token may see (repeat for several)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="lokra-issuer-key">lokra issuer-key<a class="anchor" href="#lokra-issuer-key" title="Permanent link">#</a></h2>
+<p>Show the key an app signs its own agent tokens with.</p>
+<div class="hl" data-lang="text"><div class="code-head"><span>Usage</span></div><pre><span></span><code>lokra issuer-key [-h] [--rotate] issuer
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>issuer</code></td>
+<td>an issuer from the policy's issuers section</td>
+</tr>
+<tr>
+<td><code>--rotate</code></td>
+<td>replace the key; tokens signed with the old one stop working</td>
+</tr>
 </tbody>
 </table>
 <h2 id="lokra-try">lokra try<a class="anchor" href="#lokra-try" title="Permanent link">#</a></h2>
 <p>Run SQL as an agent from the terminal.</p>
 <div class="hl" data-lang="text"><div class="code-head"><span>Usage</span></div><pre><span></span><code>lokra try [-h] [--write] [--reason REASON] [--purpose PURPOSE]
+                 [--rows VALUE]
                  agent sql
 </code></pre></div>
 
@@ -206,6 +234,10 @@
 <tr>
 <td><code>--purpose</code></td>
 <td>declared purpose-of-use for this request</td>
+</tr>
+<tr>
+<td><code>--rows</code></td>
+<td>for an agent with per_request rows: a value of its lock column to run as</td>
 </tr>
 </tbody>
 </table>
@@ -275,6 +307,37 @@
 <tr>
 <td><code>--by</code></td>
 <td>your name for the audit log</td>
+</tr>
+</tbody>
+</table>
+<h2 id="lokra-undo">lokra undo<a class="anchor" href="#lokra-undo" title="Permanent link">#</a></h2>
+<p>Put back the rows an executed write changed.</p>
+<div class="hl" data-lang="text"><div class="code-head"><span>Usage</span></div><pre><span></span><code>lokra undo [-h] [--admin-dsn ADMIN_DSN] [--by BY] [--yes] write_id
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>write_id</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>--admin-dsn</code></td>
+<td>admin connection string (default: $LOKRA_ADMIN_DSN)</td>
+</tr>
+<tr>
+<td><code>--by</code></td>
+<td>your name for the audit log</td>
+</tr>
+<tr>
+<td><code>--yes</code></td>
+<td>skip the confirmation prompt</td>
 </tr>
 </tbody>
 </table>
@@ -402,8 +465,8 @@
 <p>Add an agent to Claude Code, Claude Desktop, Cursor, VS Code or Windsurf.</p>
 <div class="hl" data-lang="text"><div class="code-head"><span>Usage</span></div><pre><span></span><code>lokra connect [-h]
                      [--client {claude-code,claude-desktop,cursor,vscode,windsurf}]
-                     [--name NAME] [--purpose PURPOSE] [--print] [--no-check]
-                     [--force]
+                     [--name NAME] [--purpose PURPOSE] [--rows VALUE]
+                     [--print] [--no-check] [--force]
                      [agent]
 </code></pre></div>
 
@@ -430,6 +493,10 @@
 <tr>
 <td><code>--purpose</code></td>
 <td>declared purpose-of-use for the agent's session token</td>
+</tr>
+<tr>
+<td><code>--rows</code></td>
+<td>for an agent with per_request rows: the value of its lock column this client sees</td>
 </tr>
 <tr>
 <td><code>--print</code></td>
@@ -560,7 +627,7 @@
 <p>Run the MCP server, over stdio (default) or HTTP.</p>
 <div class="hl" data-lang="text"><div class="code-head"><span>Usage</span></div><pre><span></span><code>lokra serve [-h] [--http] [--host HOST] [--port PORT]
                    [--dev-agent DEV_AGENT] [--on-behalf-of ON_BEHALF_OF]
-                   [--purpose PURPOSE]
+                   [--purpose PURPOSE] [--rows VALUE]
 </code></pre></div>
 
 <table>
@@ -595,13 +662,17 @@
 <td><code>--purpose</code></td>
 <td>declared purpose-of-use for the --dev-agent token</td>
 </tr>
+<tr>
+<td><code>--rows</code></td>
+<td>for a --dev-agent with per_request rows: the value of its lock column to serve</td>
+</tr>
 </tbody>
 </table>
     </div>
     <nav class="docs-pager" aria-label="Pages"><a class="prev" href="/docs/cloud-billing"><span>Previous</span>Plans and billing</a><a class="next" href="/docs/policy-reference"><span>Next</span>Policy file reference</a></nav>
     <p class="docs-edit"><a href="https://github.com/lokrahq/lokra/blob/main/scripts/build_docs.py">Edit this page on GitHub</a></p>
   </main>
-  <aside class="docs-toc"><p>On this page</p><ul><li><a href="#global-options">Global options</a></li><li><a href="#lokra-init">lokra init</a></li><li><a href="#lokra-check">lokra check</a></li><li><a href="#lokra-provision">lokra provision</a></li><li><a href="#lokra-mint-token">lokra mint-token</a></li><li><a href="#lokra-try">lokra try</a></li><li><a href="#lokra-pending">lokra pending</a></li><li><a href="#lokra-approve">lokra approve</a></li><li><a href="#lokra-deny">lokra deny</a></li><li><a href="#lokra-verify-ledger">lokra verify-ledger</a></li><li><a href="#lokra-log">lokra log</a></li><li><a href="#lokra-report">lokra report</a></li><li><a href="#lokra-evidence">lokra evidence</a></li><li><a href="#lokra-dashboard">lokra dashboard</a></li><li><a href="#lokra-cloud">lokra cloud</a></li><li><a href="#lokra-connect">lokra connect</a></li><li><a href="#lokra-demo">lokra demo</a></li><li><a href="#lokra-pause">lokra pause</a></li><li><a href="#lokra-resume">lokra resume</a></li><li><a href="#lokra-revoke-token">lokra revoke-token</a></li><li><a href="#lokra-slack">lokra slack</a></li><li><a href="#lokra-serve">lokra serve</a></li></ul></aside>
+  <aside class="docs-toc"><p>On this page</p><ul><li><a href="#global-options">Global options</a></li><li><a href="#lokra-init">lokra init</a></li><li><a href="#lokra-check">lokra check</a></li><li><a href="#lokra-provision">lokra provision</a></li><li><a href="#lokra-mint-token">lokra mint-token</a></li><li><a href="#lokra-issuer-key">lokra issuer-key</a></li><li><a href="#lokra-try">lokra try</a></li><li><a href="#lokra-pending">lokra pending</a></li><li><a href="#lokra-approve">lokra approve</a></li><li><a href="#lokra-deny">lokra deny</a></li><li><a href="#lokra-undo">lokra undo</a></li><li><a href="#lokra-verify-ledger">lokra verify-ledger</a></li><li><a href="#lokra-log">lokra log</a></li><li><a href="#lokra-report">lokra report</a></li><li><a href="#lokra-evidence">lokra evidence</a></li><li><a href="#lokra-dashboard">lokra dashboard</a></li><li><a href="#lokra-cloud">lokra cloud</a></li><li><a href="#lokra-connect">lokra connect</a></li><li><a href="#lokra-demo">lokra demo</a></li><li><a href="#lokra-pause">lokra pause</a></li><li><a href="#lokra-resume">lokra resume</a></li><li><a href="#lokra-revoke-token">lokra revoke-token</a></li><li><a href="#lokra-slack">lokra slack</a></li><li><a href="#lokra-serve">lokra serve</a></li></ul></aside>
 </div>
 <footer>
   <div class="wrap">

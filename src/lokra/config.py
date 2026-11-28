@@ -39,15 +39,28 @@ class RowLock:
     column: str
     values: list[int | str]
     tables: dict[str, str] = field(default_factory=dict)
+    per_request: bool = False
+    claim: str = "rows"
 
     def column_for(self, table: str) -> str:
         return self.tables.get(table, self.column)
 
-    def describe(self) -> str:
-        text = f"rows where {self.column} in {self.values}"
+    def describe(self, values: list | None = None) -> str:
+        if self.per_request and values is None:
+            text = f"rows where {self.column} is the one each request names"
+        else:
+            text = f"rows where {self.column} in {self.values if values is None else values}"
         for table, column in sorted(self.tables.items()):
             text += f" ({table}: {column})"
         return text
+
+
+@dataclass
+class Login:
+    """An identity provider whose login tokens say which user, and so which rows, a request is for."""
+    issuer: str
+    audience: str | None = None
+    jwks_url: str | None = None
 
 
 STATEMENTS = ("insert", "update", "delete")
@@ -114,6 +127,8 @@ class Config:
     require_purpose: bool = False
     slack_channel: str | None = None
     slack_approvers: list[str] = field(default_factory=list)
+    issuers: dict[str, list[str]] = field(default_factory=dict)
+    logins: list[Login] = field(default_factory=list)
 
     @property
     def ledger_path(self) -> Path:
@@ -223,16 +238,76 @@ def _approval(agent: str, raw) -> Approval:
 def _row_lock(agent: str, raw) -> RowLock | None:
     if not raw:
         return None
-    if not isinstance(raw, dict) or not raw.get("column") or raw.get("values") in (None, [], ""):
-        raise ConfigError(f"{agent}: rows needs a column and at least one value, "
+    if not isinstance(raw, dict) or not raw.get("column"):
+        raise ConfigError(f"{agent}: rows needs a column, and either values or per_request: true, "
                           f"e.g. rows: {{column: org_id, values: [42]}}")
-    values = raw["values"] if isinstance(raw["values"], list) else [raw["values"]]
+    unknown = sorted(set(raw) - {"column", "values", "tables", "per_request", "claim"})
+    if unknown:
+        raise ConfigError(f"{agent}: unknown rows setting {', '.join(unknown)}; rows can have column, values, "
+                          f"per_request, claim and tables")
+    per_request = raw.get("per_request", "claim" in raw)
+    if not isinstance(per_request, bool):
+        raise ConfigError(f"{agent}: rows.per_request should be true or false")
+    claim = raw.get("claim", "rows")
+    if not isinstance(claim, str) or not claim.strip():
+        raise ConfigError(f"{agent}: rows.claim names the token claim that holds the {raw['column']} values, "
+                          f"e.g. claim: org_id")
+    has_values = raw.get("values") not in (None, [], "")
+    if per_request and has_values:
+        raise ConfigError(f"{agent}: rows has both values and per_request; use values for a fixed lock, "
+                          f"or per_request: true to take the {raw['column']} from each request")
+    if not per_request and not has_values:
+        raise ConfigError(f"{agent}: rows needs at least one value, e.g. rows: {{column: {raw['column']}, "
+                          f"values: [42]}}, or per_request: true to take it from each request")
+    values = [] if per_request else (raw["values"] if isinstance(raw["values"], list) else [raw["values"]])
     if not all(isinstance(v, (int, str)) and not isinstance(v, bool) for v in values):
         raise ConfigError(f"{agent}: row values must be numbers or strings")
     tables = raw.get("tables") or {}
     if not isinstance(tables, dict):
         raise ConfigError(f"{agent}: rows.tables maps a table to the column that holds its scope")
-    return RowLock(str(raw["column"]), values, {normalize_table(t): str(c) for t, c in tables.items()})
+    return RowLock(str(raw["column"]), values, {normalize_table(t): str(c) for t, c in tables.items()},
+                   per_request, claim.strip())
+
+
+def _issuers(raw, agents: dict[str, AgentPolicy]) -> dict[str, list[str]]:
+    shape = "issuers: {webapp: {agents: [support-bot]}}"
+    if not raw:
+        return {}
+    if not isinstance(raw, dict):
+        raise ConfigError(f"issuers should look like {shape}")
+    out = {}
+    for name, spec in raw.items():
+        name = str(name)
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", name):
+            raise ConfigError(f"issuer name {name!r} may only use letters, numbers, - and _")
+        listed = spec.get("agents") if isinstance(spec, dict) else None
+        if not isinstance(listed, list) or not listed or set(spec) - {"agents"}:
+            raise ConfigError(f"issuer {name} should list the agents it may mint tokens for, like {shape}")
+        unknown = sorted(str(a) for a in listed if str(a) not in agents)
+        if unknown:
+            raise ConfigError(f"issuer {name} lists {', '.join(unknown)}, which the policy does not define")
+        out[name] = [str(a) for a in listed]
+    return out
+
+
+def _logins(raw) -> list[Login]:
+    shape = "identity: {issuer: https://example.auth0.com/, audience: https://api.example.com}"
+    if not raw:
+        return []
+    out = []
+    for spec in raw if isinstance(raw, list) else [raw]:
+        if not isinstance(spec, dict) or set(spec) - {"issuer", "audience", "jwks_url"}:
+            raise ConfigError(f"identity should look like {shape}, or a list of those")
+        issuer = spec.get("issuer")
+        if not isinstance(issuer, str) or not issuer.startswith("https://"):
+            raise ConfigError(f"identity issuer should be the provider's https:// address, as in {shape}")
+        for key in ("audience", "jwks_url"):
+            if spec.get(key) is not None and not isinstance(spec[key], str):
+                raise ConfigError(f"identity {key} for {issuer} should be text")
+        if spec.get("jwks_url") and not spec["jwks_url"].startswith("https://"):
+            raise ConfigError(f"identity jwks_url for {issuer} should be an https:// address")
+        out.append(Login(issuer, spec.get("audience"), spec.get("jwks_url")))
+    return out
 
 
 def load_config(path: str | os.PathLike | None = None, home: str | os.PathLike | None = None) -> Config:
@@ -292,4 +367,6 @@ def load_config(path: str | os.PathLike | None = None, home: str | os.PathLike |
         require_purpose=bool(raw.get("require_purpose", False)),
         slack_channel=slack.get("channel") or None,
         slack_approvers=[str(u) for u in (slack.get("approvers") or [])],
+        issuers=_issuers(raw.get("issuers"), agents),
+        logins=_logins(raw.get("identity")),
     )

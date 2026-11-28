@@ -31,7 +31,7 @@ The script picks the build for your system from the latest [GitHub release](http
 To install a particular release, or put the command somewhere else:
 
 ```bash
-curl -fsSL https://lokra.dev/install.sh | LOKRA_VERSION=0.8.3 LOKRA_BIN_DIR="$HOME/bin" sh
+curl -fsSL https://lokra.dev/install.sh | LOKRA_VERSION=0.8.4 LOKRA_BIN_DIR="$HOME/bin" sh
 ```
 
 ## pipx
@@ -91,13 +91,13 @@ Lokra runs on Windows 10 and 11. Install it with `pipx install lokra` or `uv too
 Each release is published for amd64 and arm64:
 
 ```bash
-docker pull ghcr.io/lokrahq/lokra:0.8.3
+docker pull ghcr.io/lokrahq/lokra:0.8.4
 ```
 
-Tags: an exact version such as `0.8.3`, the minor line such as `0.8`, and `latest`. The image runs `lokra serve --http` on port 8787 as a non-root user, reads `policies.yaml` from `/work` and keeps its state in `/work/.lokra`. Any other command works by naming it:
+Tags: an exact version such as `0.8.4`, the minor line such as `0.8`, and `latest`. The image runs `lokra serve --http` on port 8787 as a non-root user, reads `policies.yaml` from `/work` and keeps its state in `/work/.lokra`. Any other command works by naming it:
 
 ```bash
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/lokrahq/lokra:0.8.3 check --dsn "postgresql://..."
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/lokrahq/lokra:0.8.4 check --dsn "postgresql://..."
 ```
 
 [Run in production](/docs/production#run-in-a-container) covers volumes, networking and compose files.
@@ -121,7 +121,7 @@ lokra --version
 ```
 
 ```text
-lokra 0.8.3
+lokra 0.8.4
 ```
 
 Run `lokra` with no command to see a short welcome screen with the main commands.

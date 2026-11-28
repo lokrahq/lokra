@@ -19,17 +19,24 @@ INSTRUCTIONS = (
 )
 
 
-def bearer_token(ctx: Context) -> str | None:
+def _headers(ctx: Context):
     try:
         request = ctx.request_context.request
     except ValueError:
-        return None
-    if request is None:
-        return None
-    scheme, _, value = request.headers.get("authorization", "").partition(" ")
+        return {}
+    return {} if request is None else request.headers
+
+
+def bearer_token(ctx: Context) -> str | None:
+    scheme, _, value = _headers(ctx).get("authorization", "").partition(" ")
     if scheme.lower() != "bearer":
         return None
     return value.strip() or None
+
+
+def user_token(ctx: Context) -> str | None:
+    """The end user's login token, which a server-side agent forwards so Lokra knows whose rows to show."""
+    return _headers(ctx).get("x-lokra-user", "").strip() or None
 
 
 def build_server(cfg: Config, token: str | None = None, http: bool = False) -> MCPServer:
@@ -37,7 +44,7 @@ def build_server(cfg: Config, token: str | None = None, http: bool = False) -> M
     server = MCPServer("lokra", instructions=INSTRUCTIONS)
 
     def call(ctx: Context, method: str, *args):
-        gw = Gateway(cfg, bearer_token(ctx) if http else token)
+        gw = Gateway(cfg, bearer_token(ctx), user_token(ctx)) if http else Gateway(cfg, token)
         try:
             return getattr(gw, method)(*args)
         except GatewayError as e:

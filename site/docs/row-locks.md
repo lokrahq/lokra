@@ -1,6 +1,6 @@
 ---
 title: Row locks
-description: Limit an agent to the rows of one account, tenant or region, enforced by Postgres row-level security on the agent's own role.
+description: Limit an agent to the rows of one account, tenant or region, or to the account each request names, enforced by Postgres row-level security on the agent's own role.
 ---
 A row lock limits an agent to the rows that belong to one account, tenant, clinic or region. You add a `rows` rule to the agent's policy, and `lokra provision` turns it into Postgres row-level security policies on that agent's role. The database enforces the lock on every read and write, so it holds even if a query gets past Lokra's SQL check.
 
@@ -24,7 +24,7 @@ agents:
 
 - `values` takes one or more numbers or strings. With several, the agent sees rows matching any of them: `values: [42, 43]`.
 - Strings work for `text` and `uuid` columns: `values: [a3b8f042-1e16-4f0a-a8f0-421e16f0a8f0]`.
-- The lock is fixed per agent. To serve several accounts with separate scopes, define one agent per account. Each gets its own role.
+- `values` fixes the lock in the policy. To have one agent serve every account, each seeing only its own rows, [lock rows per request](#lock-rows-per-request) instead.
 
 The agent's `list_tables` tool tells it the scope, for example "You only see rows where account_id in [42]."
 
@@ -56,6 +56,68 @@ Where a table names the scope differently, map it with `tables`:
 ```
 
 Here the lock is `id IN (42)` on `accounts`, `customer_account IN (42)` on `billing.invoices`, and `account_id IN (42)` everywhere else. Table names follow the policy's usual rule: `schema.table` outside `public`.
+
+## Lock rows per request
+
+A support bot that talks to many customers cannot have its rows fixed in the policy. Set `per_request: true` instead, and each request says which account it is for:
+
+```yaml
+agents:
+  support-bot:
+    rows:
+      column: account_id
+      per_request: true
+    read:
+      customers: "*"
+      orders: "*"
+```
+
+One agent and one database role then serve every account, and each request sees only the rows of the account it names. The value comes from one of three places, set up in [agents for your customers](/docs/customer-agents):
+
+- The user's login token from your identity provider, such as Auth0, Clerk or Okta, read at the claim you name with `claim:`.
+- A token your app signs with its own issuer key.
+- A Lokra token minted for testing or a desktop client: `lokra mint-token support-bot --rows 42`.
+
+A request that names no account is refused before it reaches the database:
+
+```text
+access denied: support-bot only sees the rows each request names, and this request names none; send the user's login token, or mint the token with --rows
+```
+
+### What Postgres checks
+
+The gate does not filter rows itself. For each request it opens the agent's database connection and sets `lokra.scope` to the account, the agent's role and an expiry time, signed with a key derived from the gate's signing key. The row policies call `lokra.rows()`, a function that `provision` installs, which returns the account only if:
+
+- the signature matches a key `provision` stored in `lokra.scope_keys`, a table the agent cannot read;
+- the scope was issued to the role that is running the query;
+- it has not expired.
+
+Otherwise the query fails, and no setting at all fails too:
+
+```text
+database refused the query: Lokra: the row scope of this request is not valid
+```
+
+So a query that slips past Lokra's SQL check still cannot switch accounts. A forged, altered or copied scope fails the signature, and a scope from another agent fails the role check. Lokra's SQL check also refuses `set_config` in agent queries.
+
+`provision` creates the policies against the function instead of fixed values:
+
+```sql
+CREATE POLICY lokra_support_bot_lock ON customers AS RESTRICTIVE FOR ALL TO lokra_support_bot
+  USING (account_id = ANY ((SELECT lokra.rows())::integer[]))
+  WITH CHECK (account_id = ANY ((SELECT lokra.rows())::integer[]));
+```
+
+The value is cast to the column's own type, so an index on `account_id` still works, and the sub-select makes Postgres check the scope once per query, not once per row.
+
+### What it needs
+
+- Postgres 11 or later. The check uses Postgres's built-in `sha256()` and PL/pgSQL, with no extensions.
+- An admin login for `provision` that can create the `lokra` schema, or owns it if another admin created it. Several gates can share a database: each stores its own key.
+
+### Writes
+
+A write keeps the account it was proposed for. Approvers see it, for example `only rows where account_id 42` in Slack and the dashboard. It runs for that account when approved, and a request for any other account cannot see it or run it: `write_status` and `execute_write` answer `unknown write_id`.
 
 ## What provision creates
 

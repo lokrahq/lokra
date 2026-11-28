@@ -35,7 +35,7 @@
 </header>
 <div class="wrap docs-shell">
   <aside class="docs-side" id="docs-side">
-    <nav class="docs-nav" aria-label="Docs"><p>Getting started</p><ul><li><a href="/docs/">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/install">Install</a></li></ul><p>Self-hosting</p><ul><li><a href="/docs/connect-database">Connect your database</a></li><li><a href="/docs/policies">Write a policy</a></li><li><a href="/docs/masking">Masking</a></li><li><a href="/docs/row-locks">Row locks</a></li><li><a href="/docs/approvals" class="on" aria-current="page">Approve writes</a></li></ul><p>Running agents</p><ul><li><a href="/docs/connect-clients">Connect AI clients</a></li><li><a href="/docs/production">Run in production</a></li><li><a href="/docs/stop-agents">Stop an agent</a></li><li><a href="/docs/slack">Approve in Slack</a></li><li><a href="/docs/audit">Audit ledger and reports</a></li><li><a href="/docs/ci">Use Lokra in CI</a></li></ul><p>Lokra Cloud</p><ul><li><a href="/docs/cloud">Lokra Cloud</a></li><li><a href="/docs/cloud-gates">Connect a gate</a></li><li><a href="/docs/cloud-alerts">Approve from your phone</a></li><li><a href="/docs/cloud-team">Team and roles</a></li><li><a href="/docs/cloud-activity">Activity and export</a></li><li><a href="/docs/cloud-billing">Plans and billing</a></li></ul><p>Reference</p><ul><li><a href="/docs/cli">CLI reference</a></li><li><a href="/docs/policy-reference">Policy file reference</a></li><li><a href="/docs/mcp-tools">MCP tools reference</a></li><li><a href="/docs/environment">Environment variables</a></li><li><a href="/docs/security-model">Security model</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li></ul></nav>
+    <nav class="docs-nav" aria-label="Docs"><p>Getting started</p><ul><li><a href="/docs/">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/install">Install</a></li></ul><p>Self-hosting</p><ul><li><a href="/docs/connect-database">Connect your database</a></li><li><a href="/docs/policies">Write a policy</a></li><li><a href="/docs/masking">Masking</a></li><li><a href="/docs/row-locks">Row locks</a></li><li><a href="/docs/approvals" class="on" aria-current="page">Approve writes</a></li></ul><p>Running agents</p><ul><li><a href="/docs/connect-clients">Connect AI clients</a></li><li><a href="/docs/customer-agents">Agents for your customers</a></li><li><a href="/docs/production">Run in production</a></li><li><a href="/docs/stop-agents">Stop an agent</a></li><li><a href="/docs/slack">Approve in Slack</a></li><li><a href="/docs/audit">Audit ledger and reports</a></li><li><a href="/docs/ci">Use Lokra in CI</a></li></ul><p>Lokra Cloud</p><ul><li><a href="/docs/cloud">Lokra Cloud</a></li><li><a href="/docs/cloud-gates">Connect a gate</a></li><li><a href="/docs/cloud-alerts">Approve from your phone</a></li><li><a href="/docs/cloud-team">Team and roles</a></li><li><a href="/docs/cloud-activity">Activity and export</a></li><li><a href="/docs/cloud-billing">Plans and billing</a></li></ul><p>Reference</p><ul><li><a href="/docs/cli">CLI reference</a></li><li><a href="/docs/policy-reference">Policy file reference</a></li><li><a href="/docs/mcp-tools">MCP tools reference</a></li><li><a href="/docs/environment">Environment variables</a></li><li><a href="/docs/security-model">Security model</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li></ul></nav>
   </aside>
   <main class="docs-main">
     <p class="docs-eyebrow">Self-hosting</p>
@@ -46,10 +46,11 @@
 <h2 id="how-a-write-flows">How a write flows<a class="anchor" href="#how-a-write-flows" title="Permanent link">#</a></h2>
 <ol>
 <li><strong>Propose.</strong> The agent calls <code>propose_write</code> with one statement and a reason. Lokra accepts a single <code>INSERT</code>, <code>UPDATE</code> or <code>DELETE</code> and refuses anything else.</li>
-<li><strong>Dry run.</strong> Lokra runs the statement as the agent's own role inside a transaction, records how many rows it changed, and rolls it back. Grants and <a href="/docs/row-locks">row locks</a> apply, so if Postgres refuses the statement, nothing is proposed.</li>
+<li><strong>Dry run.</strong> Lokra runs the statement as the agent's own role inside a transaction, records how many rows it changed and what they looked like before and after, and rolls it back. Grants and <a href="/docs/row-locks">row locks</a> apply, so if Postgres refuses the statement, nothing is proposed.</li>
 <li><strong>Wait.</strong> Lokra stores the write under an ID such as <code>w_377e8285</code>. It waits for a person, unless an <a href="#approval-rules">approval rule</a> approves it straight away.</li>
 <li><strong>Decide.</strong> Someone approves or denies it in the terminal, the dashboard, Slack or Lokra Cloud.</li>
 <li><strong>Execute.</strong> The agent calls <code>execute_write</code> with the ID. Lokra runs the statement again as the agent and commits it, unless it would now change more rows than were approved.</li>
+<li><strong>Undo, if needed.</strong> For 7 days, a person can put back the rows the write changed. See <a href="#undo-a-write">undo a write</a>.</li>
 </ol>
 <p>The agent can call <code>write_status</code> at any time to see where a write is. This is what <code>propose_write</code> returns for a delete that needs two people:</p>
 <div class="hl" data-lang="json"><div class="code-head"><span>JSON</span></div><pre><span></span><code><span class="t-p">{</span>
@@ -92,6 +93,10 @@
 <td>It was rolled back because it would have changed more rows than were approved, or the database refused it.</td>
 </tr>
 <tr>
+<td><code>undone</code></td>
+<td>It ran, and then a person <a href="#undo-a-write">undid it</a>, putting its rows back as they were.</td>
+</tr>
+<tr>
 <td><code>expired</code></td>
 <td>The approval ran out before the agent executed it.</td>
 </tr>
@@ -100,6 +105,57 @@
 <h3 id="what-the-dry-run-tells-you">What the dry run tells you<a class="anchor" href="#what-the-dry-run-tells-you" title="Permanent link">#</a></h3>
 <p><code>would_affect_rows</code> is the number of rows Postgres reports the statement changed during the dry run. That is the number people approve, and the number the final check holds the write to.</p>
 <p>The dry run really executes the statement, then rolls it back. Triggers fire and their changes are rolled back too. Sequence values are not: Postgres never rolls back a sequence, so an insert's dry run uses up an identity or serial value, and the real insert gets the next one.</p>
+<h3 id="the-rows-it-changes">The rows it changes<a class="anchor" href="#the-rows-it-changes" title="Permanent link">#</a></h3>
+<p>Approvers see the rows a write changes, not only its SQL. For an <code>UPDATE</code>, each row shows its key and every column that changes, before and after. For an <code>INSERT</code>, the new rows. For a <code>DELETE</code>, the rows it removes. Values are <a href="/docs/masking">masked</a> exactly as in query results, so an approver sees <code>[REDACTED]</code> where the agent would:</p>
+<div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>id 41: status booked → cancelled
+id 57: status booked → cancelled
+… and 1 more row
+</code></pre></div>
+
+<p>The first 5 rows are shown, with a count of the rest. Lokra reads them as the agent, by adding a <code>RETURNING</code> clause to the statement during the dry run, and a <code>SELECT … FOR UPDATE</code> before an <code>UPDATE</code>. The write itself is unchanged: if reading the rows fails for any reason, the statement runs exactly as written. The preview shows the rows as the agent sees them, so a row lock limits it too.</p>
+<p>Some writes have no preview, and the approver is told why instead:</p>
+<table>
+<thead>
+<tr>
+<th>Note</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>the table has no primary key</code></td>
+<td>Lokra matches rows before and after by their primary key.</td>
+</tr>
+<tr>
+<td><code>this agent cannot read status, which it changes</code></td>
+<td>The agent may update a column its policy does not let it read.</td>
+</tr>
+<tr>
+<td><code>this agent cannot read the table's primary key</code></td>
+<td>Its <code>read</code> grant leaves out the key columns.</td>
+</tr>
+<tr>
+<td><code>it changes more than 1000 rows</code></td>
+<td>Too many rows to show and keep.</td>
+</tr>
+<tr>
+<td><code>it copies or computes from the masked column medicare_number, so its rows are not shown</code></td>
+<td>The new values would show a masked value under another column. Choosing rows by a masked column in <code>WHERE</code>, or writing to one, still gets a preview.</td>
+</tr>
+<tr>
+<td><code>it updates from other tables</code></td>
+<td>An <code>UPDATE … FROM</code>.</td>
+</tr>
+<tr>
+<td><code>it has ON CONFLICT, so it may change rows that already exist</code></td>
+<td>An <code>INSERT … ON CONFLICT</code>.</td>
+</tr>
+<tr>
+<td><code>it contains SQL comments</code>, <code>it has its own RETURNING clause</code></td>
+<td>Lokra will not add to a statement like this.</td>
+</tr>
+</tbody>
+</table>
 <h3 id="warnings">Warnings<a class="anchor" href="#warnings" title="Permanent link">#</a></h3>
 <p>Lokra adds warnings to a write so the person approving it notices. They do not block it:</p>
 <table>
@@ -132,6 +188,7 @@
     needs two people
     reason: duplicate order
     sql:    DELETE FROM orders WHERE id = 4
+      remove: id 4, account_id 42, status pending, total 120.00
 </code></pre></div>
 
 <p>Add <code>--all</code> to include writes that were already decided. Approve one:</p>
@@ -142,6 +199,8 @@
 reason: duplicate order
 sql:    DELETE FROM orders WHERE id = 4
 would affect 1 row(s)
+changes:
+  remove: id 4, account_id 42, status pending, total 120.00
 approve? [y/N] y
 approved by alice; it needs one more person to approve
 </code></pre></div>
@@ -155,9 +214,9 @@ approved by alice; it needs one more person to approve
 <div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>lokra<span class="t-w"> </span>dashboard
 </code></pre></div>
 
-<p>This serves a local page at <code>http://127.0.0.1:8900</code> (<code>--port</code> changes it) with an approvals queue. Each write shows its agent, the person it acts for, the reason, the masked SQL, the dry-run row count and any warnings, with Approve and Deny buttons. Decisions are recorded as your user name followed by <code>(dashboard)</code>.</p>
+<p>This serves a local page at <code>http://127.0.0.1:8900</code> (<code>--port</code> changes it) with an approvals queue. Each write shows its agent, the person it acts for, the reason, the masked SQL, a table of the rows it changes, the dry-run row count and any warnings, with Approve and Deny buttons. Decisions are recorded as your user name followed by <code>(dashboard)</code>. Recently executed writes have an Undo button when the dashboard was started with <code>--admin-dsn</code>.</p>
 <h3 id="in-slack">In Slack<a class="anchor" href="#in-slack" title="Permanent link">#</a></h3>
-<p><code>lokra slack</code> posts each pending write to a channel with Approve, Deny and Pause buttons. Only the Slack members listed in the policy's <code>slack.approvers</code> can decide, and decisions are recorded as their Slack name followed by <code>(slack)</code>. Writes approved by policy never wait, so they are not posted. <a href="/docs/slack">Approve in Slack</a> covers setup.</p>
+<p><code>lokra slack</code> posts each pending write to a channel, with the rows it changes and Approve, Deny and Pause buttons. Only the Slack members listed in the policy's <code>slack.approvers</code> can decide, and decisions are recorded as their Slack name followed by <code>(slack)</code>. Writes approved by policy never wait, so they are not posted. <a href="/docs/slack">Approve in Slack</a> covers setup.</p>
 <h3 id="in-lokra-cloud">In Lokra Cloud<a class="anchor" href="#in-lokra-cloud" title="Permanent link">#</a></h3>
 <p><code>lokra cloud</code> connects the gate to <a href="/docs/cloud">Lokra Cloud</a>, so your team can approve or deny from a browser or phone. Decisions come back to the gate, which applies them and records who made them, such as <code>dana (cloud)</code>.</p>
 <h2 id="approval-rules">Approval rules<a class="anchor" href="#approval-rules" title="Permanent link">#</a></h2>
@@ -234,6 +293,26 @@ approved by alice; it needs one more person to approve
 </code></pre></div>
 
 <p>This catches data that changed between the dry run and the execute. For example, an <code>UPDATE orders SET status = 'shipped' WHERE status = 'pending'</code> approved for 2 rows is rolled back if a third pending order arrives in the meantime. The check compares counts, not which rows, so a statement that matches the same number of different rows still runs. Write precise <code>WHERE</code> clauses, such as a list of IDs, when it matters which rows change.</p>
+<h2 id="undo-a-write">Undo a write<a class="anchor" href="#undo-a-write" title="Permanent link">#</a></h2>
+<p>When a write runs, Lokra keeps the rows it changed, as they were before and after, so a person can put them back:</p>
+<div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>lokra<span class="t-w"> </span>undo<span class="t-w"> </span>w_377e8285<span class="t-w"> </span>--admin-dsn<span class="t-w"> </span><span class="t-s2">"postgresql://…"</span>
+</code></pre></div>
+
+<div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>agent:  ops-bot (for dana)
+sql:    UPDATE orders SET status = 'cancelled' WHERE id IN (41, 57, 63)
+changed 3 row(s)
+undo it, putting those rows back as they were? [y/N] y
+undone: 3 row(s) put back as they were
+</code></pre></div>
+
+<p><code>lokra pending --all</code> shows <code>can be undone until …</code> on each write that still can be, and the dashboard has an Undo button on it.</p>
+<ul>
+<li>An <code>UPDATE</code> is undone by setting the changed columns back, an <code>INSERT</code> by removing the rows it added, and a <code>DELETE</code> by putting the deleted rows back with their own keys.</li>
+<li>Undo runs as the admin login you give it, in one transaction, because the agent's role may not hold the opposite grant. An agent allowed to insert may not be allowed to delete.</li>
+<li>Undo changes nothing if any row has changed again since the write ran, or if a deleted row's key is in use again. It says which rows got in the way, so you can decide what to do.</li>
+<li>A write can be undone once, for 7 days after it ran. Its status becomes <code>undone</code>, and the ledger records <code>write_undone</code>, or <code>undo_refused</code> with the reason.</li>
+</ul>
+<p>What it does not reach: changes made by triggers, rows removed by <code>ON DELETE CASCADE</code>, and sequence values. A write with no <a href="#the-rows-it-changes">row preview</a> cannot be undone either, for the same reasons, and <code>lokra pending</code> says why. To keep what undo needs, Lokra stores the rows unmasked in <code>.lokra/undo</code>, readable only by the user that runs Lokra, and deletes them after 7 days or once the write is undone.</p>
 <h2 id="approval-expiry">Approval expiry<a class="anchor" href="#approval-expiry" title="Permanent link">#</a></h2>
 <p>An approval lasts <code>approval_ttl_seconds</code> (default 3600, one hour), counted from the moment the write was finally approved. If the agent calls <code>execute_write</code> after that, it is refused and the write is marked <code>expired</code>:</p>
 <div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>approval for w_377e8285 expired; propose it again
@@ -276,7 +355,7 @@ approved by alice; it needs one more person to approve
     <nav class="docs-pager" aria-label="Pages"><a class="prev" href="/docs/row-locks"><span>Previous</span>Row locks</a><a class="next" href="/docs/connect-clients"><span>Next</span>Connect AI clients</a></nav>
     <p class="docs-edit"><a href="https://github.com/lokrahq/lokra/edit/main/site/docs/approvals.md">Edit this page on GitHub</a></p>
   </main>
-  <aside class="docs-toc"><p>On this page</p><ul><li><a href="#how-a-write-flows">How a write flows</a></li><li><a href="#where-to-approve">Where to approve</a></li><li><a href="#approval-rules">Approval rules</a></li><li><a href="#the-row-count-check-at-execute">The row-count check at execute</a></li><li><a href="#approval-expiry">Approval expiry</a></li><li><a href="#errors-the-agent-sees">Errors the agent sees</a></li></ul></aside>
+  <aside class="docs-toc"><p>On this page</p><ul><li><a href="#how-a-write-flows">How a write flows</a></li><li><a href="#where-to-approve">Where to approve</a></li><li><a href="#approval-rules">Approval rules</a></li><li><a href="#the-row-count-check-at-execute">The row-count check at execute</a></li><li><a href="#undo-a-write">Undo a write</a></li><li><a href="#approval-expiry">Approval expiry</a></li><li><a href="#errors-the-agent-sees">Errors the agent sees</a></li></ul></aside>
 </div>
 <footer>
   <div class="wrap">

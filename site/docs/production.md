@@ -66,6 +66,7 @@ lokra mint-token support-bot --ttl 28800 --on-behalf-of dana --purpose customer-
 | `--ttl` | `3600` | Lifetime in seconds. The maximum is 8 hours (`28800`). |
 | `--on-behalf-of` | your username | The person the agent acts for, recorded on every request. |
 | `--purpose` | none | A declared purpose-of-use, recorded on every request. See [policies](/docs/policies). |
+| `--rows` | none | For an agent that locks rows per request: a value of its lock column this token may see. Repeat it for several. |
 
 The token looks like `lokra1.<payload>.<signature>`. Its payload holds the agent name, the person it acts for, the issue and expiry times, a token id and the purpose, if any. Lokra checks the signature and expiry on every call, so a forged or expired token fails:
 
@@ -80,6 +81,8 @@ Hand the token to the agent in one of two ways:
 
 - **stdio:** set `LOKRA_TOKEN` in the environment of `lokra serve`.
 - **HTTP:** send it on every request as `Authorization: Bearer <token>`.
+
+Over HTTP, an agent that serves your customers also sends the signed-in user's login token as `X-Lokra-User`, and an app with its own login can sign agent tokens itself. See [agents for your customers](/docs/customer-agents).
 
 Tokens are not refreshed for you. Plan for something to mint a new token at least every 8 hours, such as a job on the Lokra host that hands it to the agent's platform. To cut off one token early, revoke it; see [stop an agent](/docs/stop-agents#revoke-one-token).
 
@@ -109,7 +112,7 @@ Each release is published to `ghcr.io/lokrahq/lokra` for `linux/amd64` and `linu
 
 | Tag | Follows |
 |---|---|
-| `0.8.3` | That exact release. Pin this in production. |
+| `0.8.4` | That exact release. Pin this in production. |
 | `0.8` | The latest patch release of 0.8. |
 | `latest` | The latest release. |
 
@@ -117,15 +120,15 @@ The image runs `lokra serve --http --host 0.0.0.0 --port 8787`, with `/work` as 
 
 ```bash
 docker run -d --name lokra -p 127.0.0.1:8787:8787 \
-  --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/lokrahq/lokra:0.8.3
+  --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/lokrahq/lokra:0.8.4
 ```
 
 Run other commands against the same mount:
 
 ```bash
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/lokrahq/lokra:0.8.3 \
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/lokrahq/lokra:0.8.4 \
   provision --admin-dsn "postgresql://admin:secret@db.internal:5432/app"
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/lokrahq/lokra:0.8.3 \
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/lokrahq/lokra:0.8.4 \
   mint-token support-bot --ttl 28800
 ```
 
@@ -141,7 +144,7 @@ This runs the HTTP server, `lokra cloud` and Caddy, all sharing one state direct
 ```yaml compose.yaml
 services:
   lokra:
-    image: ghcr.io/lokrahq/lokra:0.8.3
+    image: ghcr.io/lokrahq/lokra:0.8.4
     restart: unless-stopped
     volumes:
       - ./lokra:/work
@@ -149,7 +152,7 @@ services:
       - "8787"
 
   lokra-cloud:
-    image: ghcr.io/lokrahq/lokra:0.8.3
+    image: ghcr.io/lokrahq/lokra:0.8.4
     restart: unless-stopped
     command: ["cloud"]
     env_file: ./cloud.env
@@ -294,7 +297,9 @@ Lokra keeps its state in `.lokra` next to `policies.yaml`, or wherever `--home` 
 |---|---|---|
 | `signing.key` | The key that signs tokens and ledger entries | Every token stops working, and the existing ledger can no longer be verified |
 | `secrets.json` | Each agent role's database password | Run `lokra provision` again; it sets new passwords |
-| `pending/` | One file per proposed write, with its approvals | Pending and approved writes are gone; agents must propose them again |
+| `pending/` | One file per proposed write, with its approvals and masked row preview | Pending and approved writes are gone; agents must propose them again |
+| `undo/` | The unmasked rows each executed write changed, kept 7 days | Those writes can no longer be undone |
+| `issuers.json` | The keys apps sign their own agent tokens with | Run `lokra issuer-key` again and give each app its new key |
 | `ledger.jsonl` | The hash-chained, signed audit ledger | Your audit history is gone |
 | `controls.json` | Paused agents, revoked tokens and rate-limit counters | Paused agents run again and revoked tokens work again until they expire |
 | `slack.json`, `cloud.json` | Which Slack messages were posted; the Cloud sync position | Lokra posts or syncs again |
@@ -334,7 +339,7 @@ Check what you are running with `lokra --version`, then upgrade the way you inst
 | pipx | `pipx upgrade lokra` |
 | uv | `uv tool upgrade lokra` |
 | A virtual environment | `/opt/lokra/bin/pip install --upgrade lokra` |
-| The container image | Change the tag, for example `0.8.3` to the new version, and recreate the container |
+| The container image | Change the tag, for example `0.8.4` to the new version, and recreate the container |
 
 After upgrading, run `lokra check`, then `lokra provision`, so the roles match what the new version expects, and restart the long-running processes. The state directory carries over between versions.
 

@@ -218,6 +218,46 @@ access denied: purpose 'billing' is not permitted for support-bot
 
 The token's purpose is not in the agent's `purposes` list. Matching is exact. Use a listed purpose, or add this one to the policy.
 
+### access denied: this request names none
+
+```text
+access denied: support-bot only sees the rows each request names, and this request names none; send the user's login token, or mint the token with --rows
+```
+
+The agent [locks rows per request](/docs/row-locks#lock-rows-per-request), and the request did not say which rows: there was no `X-Lokra-User` login token, and the agent's token carries no `rows`. See [agents for your customers](/docs/customer-agents) for the ways to name them.
+
+### access denied: the login token
+
+```text
+access denied: the login token comes from 'https://acme.auth0.com', which the policy does not trust
+```
+
+Lokra checked the user's login token and refused it. The message says why: an issuer that matches no `identity` entry (compare the trailing slash), a wrong audience, an expired token, or a missing claim. The [errors table](/docs/customer-agents#errors) lists each one.
+
+### Lokra: the row scope of this request is not valid
+
+```text
+database refused the query: Lokra: the row scope of this request is not valid
+```
+
+Postgres refused the account the gate sent, because its signature matches no key in `lokra.scope_keys`. The gate's key comes from `.lokra/signing.key`, so this happens when that folder was replaced or the gate moved to a new machine since the last `provision`. Run `lokra provision` again from this gate. `does not say whose rows it may touch` in the same place means a query reached a locked table as the agent's role without going through Lokra.
+
+### was not undone, because rows changed again
+
+```text
+w_3f2a91c0 was not undone, because 1 of its rows changed again since it ran (id 57); nothing was changed
+```
+
+Someone or something changed that row after the write ran, so putting back the old values would overwrite the newer change. Look at the row, decide which version is right, and fix it by hand if needed. `a deleted row's key is in use again` means a new row took the key of a row the write deleted.
+
+### cannot be undone
+
+```text
+w_3f2a91c0 cannot be undone: Lokra keeps what it needs for 7 days after a write runs
+```
+
+The write ran more than 7 days ago, or Lokra could not keep its rows, for the reasons in [the rows it changes](/docs/approvals#the-rows-it-changes). `lokra pending --all` shows each write's `can be undone until` time.
+
 ### stopped: is paused
 
 ```text

@@ -11,10 +11,10 @@
 <link rel="stylesheet" href="/docs/docs.css?v=28ec45fd89">
 <meta name="theme-color" content="#ffffff">
 <title>Row locks · Lokra docs</title>
-<meta name="description" content="Limit an agent to the rows of one account, tenant or region, enforced by Postgres row-level security on the agent&#x27;s own role.">
+<meta name="description" content="Limit an agent to the rows of one account, tenant or region, or to the account each request names, enforced by Postgres row-level security on the agent&#x27;s own role.">
 <link rel="canonical" href="https://lokra.dev/docs/row-locks">
 <meta property="og:title" content="Row locks · Lokra docs">
-<meta property="og:description" content="Limit an agent to the rows of one account, tenant or region, enforced by Postgres row-level security on the agent&#x27;s own role.">
+<meta property="og:description" content="Limit an agent to the rows of one account, tenant or region, or to the account each request names, enforced by Postgres row-level security on the agent&#x27;s own role.">
 <meta property="og:image" content="https://lokra.dev/social-preview.png">
 </head>
 <body class="docs">
@@ -35,12 +35,12 @@
 </header>
 <div class="wrap docs-shell">
   <aside class="docs-side" id="docs-side">
-    <nav class="docs-nav" aria-label="Docs"><p>Getting started</p><ul><li><a href="/docs/">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/install">Install</a></li></ul><p>Self-hosting</p><ul><li><a href="/docs/connect-database">Connect your database</a></li><li><a href="/docs/policies">Write a policy</a></li><li><a href="/docs/masking">Masking</a></li><li><a href="/docs/row-locks" class="on" aria-current="page">Row locks</a></li><li><a href="/docs/approvals">Approve writes</a></li></ul><p>Running agents</p><ul><li><a href="/docs/connect-clients">Connect AI clients</a></li><li><a href="/docs/production">Run in production</a></li><li><a href="/docs/stop-agents">Stop an agent</a></li><li><a href="/docs/slack">Approve in Slack</a></li><li><a href="/docs/audit">Audit ledger and reports</a></li><li><a href="/docs/ci">Use Lokra in CI</a></li></ul><p>Lokra Cloud</p><ul><li><a href="/docs/cloud">Lokra Cloud</a></li><li><a href="/docs/cloud-gates">Connect a gate</a></li><li><a href="/docs/cloud-alerts">Approve from your phone</a></li><li><a href="/docs/cloud-team">Team and roles</a></li><li><a href="/docs/cloud-activity">Activity and export</a></li><li><a href="/docs/cloud-billing">Plans and billing</a></li></ul><p>Reference</p><ul><li><a href="/docs/cli">CLI reference</a></li><li><a href="/docs/policy-reference">Policy file reference</a></li><li><a href="/docs/mcp-tools">MCP tools reference</a></li><li><a href="/docs/environment">Environment variables</a></li><li><a href="/docs/security-model">Security model</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li></ul></nav>
+    <nav class="docs-nav" aria-label="Docs"><p>Getting started</p><ul><li><a href="/docs/">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/install">Install</a></li></ul><p>Self-hosting</p><ul><li><a href="/docs/connect-database">Connect your database</a></li><li><a href="/docs/policies">Write a policy</a></li><li><a href="/docs/masking">Masking</a></li><li><a href="/docs/row-locks" class="on" aria-current="page">Row locks</a></li><li><a href="/docs/approvals">Approve writes</a></li></ul><p>Running agents</p><ul><li><a href="/docs/connect-clients">Connect AI clients</a></li><li><a href="/docs/customer-agents">Agents for your customers</a></li><li><a href="/docs/production">Run in production</a></li><li><a href="/docs/stop-agents">Stop an agent</a></li><li><a href="/docs/slack">Approve in Slack</a></li><li><a href="/docs/audit">Audit ledger and reports</a></li><li><a href="/docs/ci">Use Lokra in CI</a></li></ul><p>Lokra Cloud</p><ul><li><a href="/docs/cloud">Lokra Cloud</a></li><li><a href="/docs/cloud-gates">Connect a gate</a></li><li><a href="/docs/cloud-alerts">Approve from your phone</a></li><li><a href="/docs/cloud-team">Team and roles</a></li><li><a href="/docs/cloud-activity">Activity and export</a></li><li><a href="/docs/cloud-billing">Plans and billing</a></li></ul><p>Reference</p><ul><li><a href="/docs/cli">CLI reference</a></li><li><a href="/docs/policy-reference">Policy file reference</a></li><li><a href="/docs/mcp-tools">MCP tools reference</a></li><li><a href="/docs/environment">Environment variables</a></li><li><a href="/docs/security-model">Security model</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li></ul></nav>
   </aside>
   <main class="docs-main">
     <p class="docs-eyebrow">Self-hosting</p>
     <h1>Row locks</h1>
-    <p class="docs-lede">Limit an agent to the rows of one account, tenant or region, enforced by Postgres row-level security on the agent&#x27;s own role.</p>
+    <p class="docs-lede">Limit an agent to the rows of one account, tenant or region, or to the account each request names, enforced by Postgres row-level security on the agent&#x27;s own role.</p>
     <div class="docs-body">
 <p>A row lock limits an agent to the rows that belong to one account, tenant, clinic or region. You add a <code>rows</code> rule to the agent's policy, and <code>lokra provision</code> turns it into Postgres row-level security policies on that agent's role. The database enforces the lock on every read and write, so it holds even if a query gets past Lokra's SQL check.</p>
 <h2 id="add-a-row-lock">Add a row lock<a class="anchor" href="#add-a-row-lock" title="Permanent link">#</a></h2>
@@ -61,7 +61,7 @@
 <ul>
 <li><code>values</code> takes one or more numbers or strings. With several, the agent sees rows matching any of them: <code>values: [42, 43]</code>.</li>
 <li>Strings work for <code>text</code> and <code>uuid</code> columns: <code>values: [a3b8f042-1e16-4f0a-a8f0-421e16f0a8f0]</code>.</li>
-<li>The lock is fixed per agent. To serve several accounts with separate scopes, define one agent per account. Each gets its own role.</li>
+<li><code>values</code> fixes the lock in the policy. To have one agent serve every account, each seeing only its own rows, <a href="#lock-rows-per-request">lock rows per request</a> instead.</li>
 </ul>
 <p>The agent's <code>list_tables</code> tool tells it the scope, for example "You only see rows where account_id in [42]."</p>
 <h2 id="which-tables-are-locked">Which tables are locked<a class="anchor" href="#which-tables-are-locked" title="Permanent link">#</a></h2>
@@ -84,6 +84,54 @@
 </code></pre></div>
 
 <p>Here the lock is <code>id IN (42)</code> on <code>accounts</code>, <code>customer_account IN (42)</code> on <code>billing.invoices</code>, and <code>account_id IN (42)</code> everywhere else. Table names follow the policy's usual rule: <code>schema.table</code> outside <code>public</code>.</p>
+<h2 id="lock-rows-per-request">Lock rows per request<a class="anchor" href="#lock-rows-per-request" title="Permanent link">#</a></h2>
+<p>A support bot that talks to many customers cannot have its rows fixed in the policy. Set <code>per_request: true</code> instead, and each request says which account it is for:</p>
+<div class="hl" data-lang="yaml"><div class="code-head"><span>policies.yaml</span></div><pre><span></span><code><span class="t-nt">agents</span><span class="t-p">:</span>
+<span class="t-w">  </span><span class="t-nt">support-bot</span><span class="t-p">:</span>
+<span class="t-w">    </span><span class="t-nt">rows</span><span class="t-p">:</span>
+<span class="t-w">      </span><span class="t-nt">column</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">account_id</span>
+<span class="t-w">      </span><span class="t-nt">per_request</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">true</span>
+<span class="t-w">    </span><span class="t-nt">read</span><span class="t-p">:</span>
+<span class="t-w">      </span><span class="t-nt">customers</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s">"*"</span>
+<span class="t-w">      </span><span class="t-nt">orders</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s">"*"</span>
+</code></pre></div>
+
+<p>One agent and one database role then serve every account, and each request sees only the rows of the account it names. The value comes from one of three places, set up in <a href="/docs/customer-agents">agents for your customers</a>:</p>
+<ul>
+<li>The user's login token from your identity provider, such as Auth0, Clerk or Okta, read at the claim you name with <code>claim:</code>.</li>
+<li>A token your app signs with its own issuer key.</li>
+<li>A Lokra token minted for testing or a desktop client: <code>lokra mint-token support-bot --rows 42</code>.</li>
+</ul>
+<p>A request that names no account is refused before it reaches the database:</p>
+<div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>access denied: support-bot only sees the rows each request names, and this request names none; send the user's login token, or mint the token with --rows
+</code></pre></div>
+
+<h3 id="what-postgres-checks">What Postgres checks<a class="anchor" href="#what-postgres-checks" title="Permanent link">#</a></h3>
+<p>The gate does not filter rows itself. For each request it opens the agent's database connection and sets <code>lokra.scope</code> to the account, the agent's role and an expiry time, signed with a key derived from the gate's signing key. The row policies call <code>lokra.rows()</code>, a function that <code>provision</code> installs, which returns the account only if:</p>
+<ul>
+<li>the signature matches a key <code>provision</code> stored in <code>lokra.scope_keys</code>, a table the agent cannot read;</li>
+<li>the scope was issued to the role that is running the query;</li>
+<li>it has not expired.</li>
+</ul>
+<p>Otherwise the query fails, and no setting at all fails too:</p>
+<div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>database refused the query: Lokra: the row scope of this request is not valid
+</code></pre></div>
+
+<p>So a query that slips past Lokra's SQL check still cannot switch accounts. A forged, altered or copied scope fails the signature, and a scope from another agent fails the role check. Lokra's SQL check also refuses <code>set_config</code> in agent queries.</p>
+<p><code>provision</code> creates the policies against the function instead of fixed values:</p>
+<div class="hl" data-lang="sql"><div class="code-head"><span>SQL</span></div><pre><span></span><code><span class="t-k">CREATE</span><span class="t-w"> </span><span class="t-n">POLICY</span><span class="t-w"> </span><span class="t-n">lokra_support_bot_lock</span><span class="t-w"> </span><span class="t-k">ON</span><span class="t-w"> </span><span class="t-n">customers</span><span class="t-w"> </span><span class="t-k">AS</span><span class="t-w"> </span><span class="t-n">RESTRICTIVE</span><span class="t-w"> </span><span class="t-k">FOR</span><span class="t-w"> </span><span class="t-k">ALL</span><span class="t-w"> </span><span class="t-k">TO</span><span class="t-w"> </span><span class="t-n">lokra_support_bot</span>
+<span class="t-w">  </span><span class="t-k">USING</span><span class="t-w"> </span><span class="t-p">(</span><span class="t-n">account_id</span><span class="t-w"> </span><span class="t-o">=</span><span class="t-w"> </span><span class="t-k">ANY</span><span class="t-w"> </span><span class="t-p">((</span><span class="t-k">SELECT</span><span class="t-w"> </span><span class="t-n">lokra</span><span class="t-p">.</span><span class="t-k">rows</span><span class="t-p">())::</span><span class="t-nb">integer</span><span class="t-p">[]))</span>
+<span class="t-w">  </span><span class="t-k">WITH</span><span class="t-w"> </span><span class="t-k">CHECK</span><span class="t-w"> </span><span class="t-p">(</span><span class="t-n">account_id</span><span class="t-w"> </span><span class="t-o">=</span><span class="t-w"> </span><span class="t-k">ANY</span><span class="t-w"> </span><span class="t-p">((</span><span class="t-k">SELECT</span><span class="t-w"> </span><span class="t-n">lokra</span><span class="t-p">.</span><span class="t-k">rows</span><span class="t-p">())::</span><span class="t-nb">integer</span><span class="t-p">[]));</span>
+</code></pre></div>
+
+<p>The value is cast to the column's own type, so an index on <code>account_id</code> still works, and the sub-select makes Postgres check the scope once per query, not once per row.</p>
+<h3 id="what-it-needs">What it needs<a class="anchor" href="#what-it-needs" title="Permanent link">#</a></h3>
+<ul>
+<li>Postgres 11 or later. The check uses Postgres's built-in <code>sha256()</code> and PL/pgSQL, with no extensions.</li>
+<li>An admin login for <code>provision</code> that can create the <code>lokra</code> schema, or owns it if another admin created it. Several gates can share a database: each stores its own key.</li>
+</ul>
+<h3 id="writes">Writes<a class="anchor" href="#writes" title="Permanent link">#</a></h3>
+<p>A write keeps the account it was proposed for. Approvers see it, for example <code>only rows where account_id 42</code> in Slack and the dashboard. It runs for that account when approved, and a request for any other account cannot see it or run it: <code>write_status</code> and <code>execute_write</code> answer <code>unknown write_id</code>.</p>
 <h2 id="what-provision-creates">What provision creates<a class="anchor" href="#what-provision-creates" title="Permanent link">#</a></h2>
 <p>For each locked table, <code>provision</code> creates two policies on the agent's role, both with the same condition for reading (<code>USING</code>) and for writing (<code>WITH CHECK</code>):</p>
 <div class="hl" data-lang="sql"><div class="code-head"><span>SQL</span></div><pre><span></span><code><span class="t-k">CREATE</span><span class="t-w"> </span><span class="t-n">POLICY</span><span class="t-w"> </span><span class="t-n">lokra_support_bot_rows</span><span class="t-w"> </span><span class="t-k">ON</span><span class="t-w"> </span><span class="t-n">customers</span><span class="t-w"> </span><span class="t-k">AS</span><span class="t-w"> </span><span class="t-n">PERMISSIVE</span><span class="t-w"> </span><span class="t-k">FOR</span><span class="t-w"> </span><span class="t-k">ALL</span><span class="t-w"> </span><span class="t-k">TO</span><span class="t-w"> </span><span class="t-n">lokra_support_bot</span>
@@ -140,7 +188,7 @@
 </code></pre></div>
 
 <p><code>provision</code> checks views before it touches any agent role or table, so a refused view leaves your grants and tables as they were. Agents without a row lock can be given any view.</p>
-<h2 id="writes">Writes<a class="anchor" href="#writes" title="Permanent link">#</a></h2>
+<h2 id="writes_1">Writes<a class="anchor" href="#writes_1" title="Permanent link">#</a></h2>
 <p>Every lock has the same condition in <code>WITH CHECK</code> as in <code>USING</code>, so writes are held to it too:</p>
 <ul>
 <li>An <code>INSERT</code> of a row for another account fails, and so does an <code>UPDATE</code> that would move a row out of the lock. The dry run in <code>propose_write</code> hits this first, so the write is never proposed:</li>
@@ -157,7 +205,7 @@
     <nav class="docs-pager" aria-label="Pages"><a class="prev" href="/docs/masking"><span>Previous</span>Masking</a><a class="next" href="/docs/approvals"><span>Next</span>Approve writes</a></nav>
     <p class="docs-edit"><a href="https://github.com/lokrahq/lokra/edit/main/site/docs/row-locks.md">Edit this page on GitHub</a></p>
   </main>
-  <aside class="docs-toc"><p>On this page</p><ul><li><a href="#add-a-row-lock">Add a row lock</a></li><li><a href="#which-tables-are-locked">Which tables are locked</a></li><li><a href="#what-provision-creates">What provision creates</a></li><li><a href="#release-a-lock">Release a lock</a></li><li><a href="#views">Views</a></li><li><a href="#writes">Writes</a></li></ul></aside>
+  <aside class="docs-toc"><p>On this page</p><ul><li><a href="#add-a-row-lock">Add a row lock</a></li><li><a href="#which-tables-are-locked">Which tables are locked</a></li><li><a href="#lock-rows-per-request">Lock rows per request</a></li><li><a href="#what-provision-creates">What provision creates</a></li><li><a href="#release-a-lock">Release a lock</a></li><li><a href="#views">Views</a></li><li><a href="#writes_1">Writes</a></li></ul></aside>
 </div>
 <footer>
   <div class="wrap">

@@ -35,7 +35,7 @@
 </header>
 <div class="wrap docs-shell">
   <aside class="docs-side" id="docs-side">
-    <nav class="docs-nav" aria-label="Docs"><p>Getting started</p><ul><li><a href="/docs/">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/install">Install</a></li></ul><p>Self-hosting</p><ul><li><a href="/docs/connect-database">Connect your database</a></li><li><a href="/docs/policies">Write a policy</a></li><li><a href="/docs/masking">Masking</a></li><li><a href="/docs/row-locks">Row locks</a></li><li><a href="/docs/approvals">Approve writes</a></li></ul><p>Running agents</p><ul><li><a href="/docs/connect-clients">Connect AI clients</a></li><li><a href="/docs/production">Run in production</a></li><li><a href="/docs/stop-agents">Stop an agent</a></li><li><a href="/docs/slack">Approve in Slack</a></li><li><a href="/docs/audit">Audit ledger and reports</a></li><li><a href="/docs/ci">Use Lokra in CI</a></li></ul><p>Lokra Cloud</p><ul><li><a href="/docs/cloud">Lokra Cloud</a></li><li><a href="/docs/cloud-gates">Connect a gate</a></li><li><a href="/docs/cloud-alerts">Approve from your phone</a></li><li><a href="/docs/cloud-team">Team and roles</a></li><li><a href="/docs/cloud-activity">Activity and export</a></li><li><a href="/docs/cloud-billing">Plans and billing</a></li></ul><p>Reference</p><ul><li><a href="/docs/cli">CLI reference</a></li><li><a href="/docs/policy-reference" class="on" aria-current="page">Policy file reference</a></li><li><a href="/docs/mcp-tools">MCP tools reference</a></li><li><a href="/docs/environment">Environment variables</a></li><li><a href="/docs/security-model">Security model</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li></ul></nav>
+    <nav class="docs-nav" aria-label="Docs"><p>Getting started</p><ul><li><a href="/docs/">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/install">Install</a></li></ul><p>Self-hosting</p><ul><li><a href="/docs/connect-database">Connect your database</a></li><li><a href="/docs/policies">Write a policy</a></li><li><a href="/docs/masking">Masking</a></li><li><a href="/docs/row-locks">Row locks</a></li><li><a href="/docs/approvals">Approve writes</a></li></ul><p>Running agents</p><ul><li><a href="/docs/connect-clients">Connect AI clients</a></li><li><a href="/docs/customer-agents">Agents for your customers</a></li><li><a href="/docs/production">Run in production</a></li><li><a href="/docs/stop-agents">Stop an agent</a></li><li><a href="/docs/slack">Approve in Slack</a></li><li><a href="/docs/audit">Audit ledger and reports</a></li><li><a href="/docs/ci">Use Lokra in CI</a></li></ul><p>Lokra Cloud</p><ul><li><a href="/docs/cloud">Lokra Cloud</a></li><li><a href="/docs/cloud-gates">Connect a gate</a></li><li><a href="/docs/cloud-alerts">Approve from your phone</a></li><li><a href="/docs/cloud-team">Team and roles</a></li><li><a href="/docs/cloud-activity">Activity and export</a></li><li><a href="/docs/cloud-billing">Plans and billing</a></li></ul><p>Reference</p><ul><li><a href="/docs/cli">CLI reference</a></li><li><a href="/docs/policy-reference" class="on" aria-current="page">Policy file reference</a></li><li><a href="/docs/mcp-tools">MCP tools reference</a></li><li><a href="/docs/environment">Environment variables</a></li><li><a href="/docs/security-model">Security model</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li></ul></nav>
   </aside>
   <main class="docs-main">
     <p class="docs-eyebrow">Reference</p>
@@ -97,6 +97,18 @@
 <td>mapping</td>
 <td>none</td>
 <td>Channel and approvers for <code>lokra slack</code>. See <a href="#slack">slack</a>.</td>
+</tr>
+<tr>
+<td><code>issuers</code></td>
+<td>mapping</td>
+<td>none</td>
+<td>Apps that may sign their own agent tokens. See <a href="#issuers">issuers</a>.</td>
+</tr>
+<tr>
+<td><code>identity</code></td>
+<td>mapping, or a list of them</td>
+<td>none</td>
+<td>Identity providers whose login tokens Lokra accepts. See <a href="#identity">identity</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -217,6 +229,12 @@
 <span class="t-w">      </span><span class="t-nt">tables</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p t-p-Indicator">{</span><span class="t-nt">accounts</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-nv">id</span><span class="t-p t-p-Indicator">}</span>
 </code></pre></div>
 
+<p>To take the value from each request instead of the policy:</p>
+<div class="hl" data-lang="yaml"><div class="code-head"><span>policies.yaml</span></div><pre><span></span><code><span class="t-w">    </span><span class="t-nt">rows</span><span class="t-p">:</span>
+<span class="t-w">      </span><span class="t-nt">column</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">account_id</span>
+<span class="t-w">      </span><span class="t-nt">per_request</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">true</span>
+</code></pre></div>
+
 <table>
 <thead>
 <tr>
@@ -236,8 +254,20 @@
 <tr>
 <td><code>values</code></td>
 <td>list of numbers or strings, or a single value</td>
-<td>required, at least one</td>
+<td>required unless <code>per_request</code></td>
 <td>The agent sees only rows whose column holds one of these.</td>
+</tr>
+<tr>
+<td><code>per_request</code></td>
+<td>true or false</td>
+<td><code>false</code>, or <code>true</code> when <code>claim</code> is set</td>
+<td>Each request names its values instead, in its token or the user's login token. Cannot be combined with <code>values</code>.</td>
+</tr>
+<tr>
+<td><code>claim</code></td>
+<td>string</td>
+<td><code>rows</code></td>
+<td>For <code>per_request</code>: the claim that holds the values in a login token or an app's own token, such as <code>org_id</code>. A claim with dots, such as <code>app_metadata.tenant_id</code>, is read as a path when no claim has that exact name.</td>
 </tr>
 <tr>
 <td><code>tables</code></td>
@@ -247,7 +277,7 @@
 </tr>
 </tbody>
 </table>
-<p>The lock applies to every table in the agent's <code>read</code> or <code>write</code> that has the column. See <a href="/docs/row-locks">row locks</a>.</p>
+<p>The lock applies to every table in the agent's <code>read</code> or <code>write</code> that has the column. See <a href="/docs/row-locks">row locks</a> and <a href="/docs/customer-agents">agents for your customers</a>.</p>
 <h3 id="approval">approval<a class="anchor" href="#approval" title="Permanent link">#</a></h3>
 <div class="hl" data-lang="yaml"><div class="code-head"><span>policies.yaml</span></div><pre><span></span><code><span class="t-w">    </span><span class="t-nt">approval</span><span class="t-p">:</span>
 <span class="t-w">      </span><span class="t-nt">auto_max_rows</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">5</span>
@@ -364,6 +394,74 @@
 </tbody>
 </table>
 <p>Both are required by <code>lokra slack</code> and ignored by every other command. See <a href="/docs/slack">approve in Slack</a>.</p>
+<h2 id="issuers">issuers<a class="anchor" href="#issuers" title="Permanent link">#</a></h2>
+<div class="hl" data-lang="yaml"><div class="code-head"><span>policies.yaml</span></div><pre><span></span><code><span class="t-nt">issuers</span><span class="t-p">:</span>
+<span class="t-w">  </span><span class="t-nt">webapp</span><span class="t-p">:</span>
+<span class="t-w">    </span><span class="t-nt">agents</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p t-p-Indicator">[</span><span class="t-nv">support-bot</span><span class="t-p t-p-Indicator">]</span>
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>issuer name</td>
+<td>mapping</td>
+<td>none</td>
+<td>An app that signs its own agent tokens with a key from <code>lokra issuer-key &lt;name&gt;</code>. The name may use letters, numbers, <code>-</code> and <code>_</code>, and goes in each token's <code>kid</code> header.</td>
+</tr>
+<tr>
+<td><code>agents</code></td>
+<td>list of agent names</td>
+<td>required</td>
+<td>The agents this app may mint tokens for.</td>
+</tr>
+</tbody>
+</table>
+<p>See <a href="/docs/customer-agents#your-app-has-its-own-login">agents for your customers</a>.</p>
+<h2 id="identity">identity<a class="anchor" href="#identity" title="Permanent link">#</a></h2>
+<div class="hl" data-lang="yaml"><div class="code-head"><span>policies.yaml</span></div><pre><span></span><code><span class="t-nt">identity</span><span class="t-p">:</span>
+<span class="t-w">  </span><span class="t-nt">issuer</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">https://acme.au.auth0.com/</span>
+<span class="t-w">  </span><span class="t-nt">audience</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">https://api.acme.com</span>
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>issuer</code></td>
+<td>string</td>
+<td>required</td>
+<td>The provider's address, exactly as it appears in the <code>iss</code> claim of its tokens, starting with <code>https://</code>.</td>
+</tr>
+<tr>
+<td><code>audience</code></td>
+<td>string</td>
+<td>none</td>
+<td>When set, a login token must name it in <code>aud</code>. Set it whenever your provider issues tokens for several apps.</td>
+</tr>
+<tr>
+<td><code>jwks_url</code></td>
+<td>string</td>
+<td>found from the issuer</td>
+<td>Where the provider publishes its signing keys. Lokra reads it from <code>&lt;issuer&gt;/.well-known/openid-configuration</code> unless you set it.</td>
+</tr>
+</tbody>
+</table>
+<p>List several providers to accept login tokens from each. See <a href="/docs/customer-agents#your-users-sign-in-with-an-identity-provider">agents for your customers</a>.</p>
 <h2 id="a-complete-example">A complete example<a class="anchor" href="#a-complete-example" title="Permanent link">#</a></h2>
 <div class="hl" data-lang="yaml"><div class="code-head"><span>policies.yaml</span></div><pre><span></span><code><span class="t-nt">database</span><span class="t-p">:</span>
 <span class="t-w">  </span><span class="t-nt">host</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">db.example.com</span>
@@ -419,8 +517,28 @@
 <td>A table name with more than one dot, or an empty part.</td>
 </tr>
 <tr>
-<td><code>support-bot: rows needs a column and at least one value, e.g. rows: {column: org_id, values: [42]}</code></td>
-<td><code>rows</code> is missing <code>column</code> or <code>values</code>, has an empty list, or is not a mapping.</td>
+<td><code>support-bot: rows needs a column, and either values or per_request: true, e.g. rows: {column: org_id, values: [42]}</code></td>
+<td><code>rows</code> has no <code>column</code>, or is not a mapping.</td>
+</tr>
+<tr>
+<td><code>support-bot: rows needs at least one value, e.g. rows: {column: org_id, values: [42]}, or per_request: true to take it from each request</code></td>
+<td><code>rows</code> has no <code>values</code>, or an empty list, and is not per request.</td>
+</tr>
+<tr>
+<td><code>support-bot: rows has both values and per_request; use values for a fixed lock, or per_request: true to take the org_id from each request</code></td>
+<td>A lock can be fixed or per request, not both.</td>
+</tr>
+<tr>
+<td><code>support-bot: unknown rows setting claims; rows can have column, values, per_request, claim and tables</code></td>
+<td>A key under <code>rows</code> that Lokra does not know.</td>
+</tr>
+<tr>
+<td><code>issuer webapp lists ops-bot, which the policy does not define</code></td>
+<td>An issuer's <code>agents</code> names an agent that is not in the policy.</td>
+</tr>
+<tr>
+<td><code>identity issuer should be the provider's https:// address, as in identity: {…}</code></td>
+<td><code>identity.issuer</code> is missing or is not an <code>https://</code> address.</td>
 </tr>
 <tr>
 <td><code>support-bot: row values must be numbers or strings</code></td>
@@ -528,7 +646,7 @@
     <nav class="docs-pager" aria-label="Pages"><a class="prev" href="/docs/cli"><span>Previous</span>CLI reference</a><a class="next" href="/docs/mcp-tools"><span>Next</span>MCP tools reference</a></nav>
     <p class="docs-edit"><a href="https://github.com/lokrahq/lokra/edit/main/site/docs/policy-reference.md">Edit this page on GitHub</a></p>
   </main>
-  <aside class="docs-toc"><p>On this page</p><ul><li><a href="#where-the-file-lives">Where the file lives</a></li><li><a href="#top-level-keys">Top-level keys</a></li><li><a href="#database">database</a></li><li><a href="#agent-keys">Agent keys</a></li><li><a href="#masking">masking</a></li><li><a href="#slack">slack</a></li><li><a href="#a-complete-example">A complete example</a></li><li><a href="#validation-errors">Validation errors</a></li></ul></aside>
+  <aside class="docs-toc"><p>On this page</p><ul><li><a href="#where-the-file-lives">Where the file lives</a></li><li><a href="#top-level-keys">Top-level keys</a></li><li><a href="#database">database</a></li><li><a href="#agent-keys">Agent keys</a></li><li><a href="#masking">masking</a></li><li><a href="#slack">slack</a></li><li><a href="#issuers">issuers</a></li><li><a href="#identity">identity</a></li><li><a href="#a-complete-example">A complete example</a></li><li><a href="#validation-errors">Validation errors</a></li></ul></aside>
 </div>
 <footer>
   <div class="wrap">

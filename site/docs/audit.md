@@ -50,7 +50,9 @@ Entries about an agent's request also carry `agent`, `role` (its database role),
 | `write_approved` | A person, or the policy, approved a write | `write_id`, `decided_by` |
 | `write_partly_approved` | The first of two required approvals | `write_id`, `decided_by`, `approvals`, `needed` |
 | `write_denied` | A person denied a write | `write_id`, `decided_by` |
-| `write_executed` | An approved write ran and committed | `write_id`, `approved_by`, `affected_rows` |
+| `write_executed` | An approved write ran and committed | `write_id`, `approved_by`, `affected_rows`, `undo` (whether it can be undone) |
+| `write_undone` | A person [undid](/docs/approvals#undo-a-write) an executed write | `write_id`, `decided_by`, `restored_rows` |
+| `undo_refused` | An undo changed nothing, because rows had changed again since | `write_id`, `decided_by`, `reason` |
 | `write_rolled_back` | An approved write would have changed more rows than approved | `write_id`, `approved_rows`, `would_change` |
 | `write_refused` | The agent tried to run a write that is not approved, or whose approval expired | `write_id`, `reason` |
 | `agent_paused`, `agent_resumed` | Someone paused or resumed an agent | `decided_by`, `reason` |

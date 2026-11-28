@@ -35,7 +35,7 @@
 </header>
 <div class="wrap docs-shell">
   <aside class="docs-side" id="docs-side">
-    <nav class="docs-nav" aria-label="Docs"><p>Getting started</p><ul><li><a href="/docs/">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/install">Install</a></li></ul><p>Self-hosting</p><ul><li><a href="/docs/connect-database">Connect your database</a></li><li><a href="/docs/policies">Write a policy</a></li><li><a href="/docs/masking">Masking</a></li><li><a href="/docs/row-locks">Row locks</a></li><li><a href="/docs/approvals">Approve writes</a></li></ul><p>Running agents</p><ul><li><a href="/docs/connect-clients">Connect AI clients</a></li><li><a href="/docs/production">Run in production</a></li><li><a href="/docs/stop-agents">Stop an agent</a></li><li><a href="/docs/slack">Approve in Slack</a></li><li><a href="/docs/audit">Audit ledger and reports</a></li><li><a href="/docs/ci">Use Lokra in CI</a></li></ul><p>Lokra Cloud</p><ul><li><a href="/docs/cloud">Lokra Cloud</a></li><li><a href="/docs/cloud-gates">Connect a gate</a></li><li><a href="/docs/cloud-alerts">Approve from your phone</a></li><li><a href="/docs/cloud-team">Team and roles</a></li><li><a href="/docs/cloud-activity">Activity and export</a></li><li><a href="/docs/cloud-billing">Plans and billing</a></li></ul><p>Reference</p><ul><li><a href="/docs/cli">CLI reference</a></li><li><a href="/docs/policy-reference">Policy file reference</a></li><li><a href="/docs/mcp-tools">MCP tools reference</a></li><li><a href="/docs/environment">Environment variables</a></li><li><a href="/docs/security-model">Security model</a></li><li><a href="/docs/troubleshooting" class="on" aria-current="page">Troubleshooting</a></li></ul></nav>
+    <nav class="docs-nav" aria-label="Docs"><p>Getting started</p><ul><li><a href="/docs/">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/install">Install</a></li></ul><p>Self-hosting</p><ul><li><a href="/docs/connect-database">Connect your database</a></li><li><a href="/docs/policies">Write a policy</a></li><li><a href="/docs/masking">Masking</a></li><li><a href="/docs/row-locks">Row locks</a></li><li><a href="/docs/approvals">Approve writes</a></li></ul><p>Running agents</p><ul><li><a href="/docs/connect-clients">Connect AI clients</a></li><li><a href="/docs/customer-agents">Agents for your customers</a></li><li><a href="/docs/production">Run in production</a></li><li><a href="/docs/stop-agents">Stop an agent</a></li><li><a href="/docs/slack">Approve in Slack</a></li><li><a href="/docs/audit">Audit ledger and reports</a></li><li><a href="/docs/ci">Use Lokra in CI</a></li></ul><p>Lokra Cloud</p><ul><li><a href="/docs/cloud">Lokra Cloud</a></li><li><a href="/docs/cloud-gates">Connect a gate</a></li><li><a href="/docs/cloud-alerts">Approve from your phone</a></li><li><a href="/docs/cloud-team">Team and roles</a></li><li><a href="/docs/cloud-activity">Activity and export</a></li><li><a href="/docs/cloud-billing">Plans and billing</a></li></ul><p>Reference</p><ul><li><a href="/docs/cli">CLI reference</a></li><li><a href="/docs/policy-reference">Policy file reference</a></li><li><a href="/docs/mcp-tools">MCP tools reference</a></li><li><a href="/docs/environment">Environment variables</a></li><li><a href="/docs/security-model">Security model</a></li><li><a href="/docs/troubleshooting" class="on" aria-current="page">Troubleshooting</a></li></ul></nav>
   </aside>
   <main class="docs-main">
     <p class="docs-eyebrow">Reference</p>
@@ -177,6 +177,31 @@ DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "
 </code></pre></div>
 
 <p>The token's purpose is not in the agent's <code>purposes</code> list. Matching is exact. Use a listed purpose, or add this one to the policy.</p>
+<h3 id="access-denied-this-request-names-none">access denied: this request names none<a class="anchor" href="#access-denied-this-request-names-none" title="Permanent link">#</a></h3>
+<div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>access denied: support-bot only sees the rows each request names, and this request names none; send the user's login token, or mint the token with --rows
+</code></pre></div>
+
+<p>The agent <a href="/docs/row-locks#lock-rows-per-request">locks rows per request</a>, and the request did not say which rows: there was no <code>X-Lokra-User</code> login token, and the agent's token carries no <code>rows</code>. See <a href="/docs/customer-agents">agents for your customers</a> for the ways to name them.</p>
+<h3 id="access-denied-the-login-token">access denied: the login token<a class="anchor" href="#access-denied-the-login-token" title="Permanent link">#</a></h3>
+<div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>access denied: the login token comes from 'https://acme.auth0.com', which the policy does not trust
+</code></pre></div>
+
+<p>Lokra checked the user's login token and refused it. The message says why: an issuer that matches no <code>identity</code> entry (compare the trailing slash), a wrong audience, an expired token, or a missing claim. The <a href="/docs/customer-agents#errors">errors table</a> lists each one.</p>
+<h3 id="lokra-the-row-scope-of-this-request-is-not-valid">Lokra: the row scope of this request is not valid<a class="anchor" href="#lokra-the-row-scope-of-this-request-is-not-valid" title="Permanent link">#</a></h3>
+<div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>database refused the query: Lokra: the row scope of this request is not valid
+</code></pre></div>
+
+<p>Postgres refused the account the gate sent, because its signature matches no key in <code>lokra.scope_keys</code>. The gate's key comes from <code>.lokra/signing.key</code>, so this happens when that folder was replaced or the gate moved to a new machine since the last <code>provision</code>. Run <code>lokra provision</code> again from this gate. <code>does not say whose rows it may touch</code> in the same place means a query reached a locked table as the agent's role without going through Lokra.</p>
+<h3 id="was-not-undone-because-rows-changed-again">was not undone, because rows changed again<a class="anchor" href="#was-not-undone-because-rows-changed-again" title="Permanent link">#</a></h3>
+<div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>w_3f2a91c0 was not undone, because 1 of its rows changed again since it ran (id 57); nothing was changed
+</code></pre></div>
+
+<p>Someone or something changed that row after the write ran, so putting back the old values would overwrite the newer change. Look at the row, decide which version is right, and fix it by hand if needed. <code>a deleted row's key is in use again</code> means a new row took the key of a row the write deleted.</p>
+<h3 id="cannot-be-undone">cannot be undone<a class="anchor" href="#cannot-be-undone" title="Permanent link">#</a></h3>
+<div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>w_3f2a91c0 cannot be undone: Lokra keeps what it needs for 7 days after a write runs
+</code></pre></div>
+
+<p>The write ran more than 7 days ago, or Lokra could not keep its rows, for the reasons in <a href="/docs/approvals#the-rows-it-changes">the rows it changes</a>. <code>lokra pending --all</code> shows each write's <code>can be undone until</code> time.</p>
 <h3 id="stopped-is-paused">stopped: is paused<a class="anchor" href="#stopped-is-paused" title="Permanent link">#</a></h3>
 <div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>stopped: support-bot is paused by dana: deleting too much
 </code></pre></div>

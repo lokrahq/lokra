@@ -27,7 +27,7 @@ def _sign(key: bytes, body: str) -> str:
 
 
 def mint(key: bytes, agent: str, on_behalf_of: str, ttl_seconds: int = 3600,
-         purpose: str | None = None) -> str:
+         purpose: str | None = None, rows: list | None = None) -> str:
     if not 0 < ttl_seconds <= MAX_TTL_SECONDS:
         raise TokenError(f"ttl must be between 1 and {MAX_TTL_SECONDS} seconds")
     now = int(time.time())
@@ -35,6 +35,8 @@ def mint(key: bytes, agent: str, on_behalf_of: str, ttl_seconds: int = 3600,
                "exp": now + ttl_seconds, "jti": secrets.token_hex(8)}
     if purpose:
         payload["purpose"] = purpose
+    if rows:
+        payload["rows"] = [str(v) for v in rows]
     body = _b64(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode())
     return f"lokra1.{body}.{_sign(key, body)}"
 

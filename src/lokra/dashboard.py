@@ -19,7 +19,7 @@ from psycopg import sql
 
 from . import controls
 from .config import Config, ConfigError, dump_policy, load_config, valid_strategy
-from .gateway import GatewayError, decide, list_pending
+from .gateway import GatewayError, decide, list_pending, undo_write
 from .introspect import connect
 from .ledger import Ledger
 from .masking import DETECTORS, Masker
@@ -33,7 +33,7 @@ except ModuleNotFoundError:  # pragma: no cover
 
 STRATEGIES = ["none", "redact", "year_only", "hash", "last2", "last3", "last4"]
 MAX_BODY = 256 * 1024
-DECISION_PATH = re.compile(r"^/api/writes/(w_[0-9a-f]+)/(approve|deny)$")
+DECISION_PATH = re.compile(r"^/api/writes/(w_[0-9a-f]+)/(approve|deny|undo)$")
 AGENT_PATH = re.compile(r"^/api/agents/([A-Za-z0-9 _-]+)/(pause|resume)$")
 
 
@@ -53,6 +53,10 @@ def _detail(e: dict) -> str:
         return f"by {e.get('decided_by', '-')}"
     if ev == "write_partly_approved":
         return f"by {e.get('decided_by', '-')}, {e.get('approvals', 1)} of {e.get('needed', 2)}"
+    if ev == "write_undone":
+        return f"{e.get('restored_rows', 0)} rows put back by {e.get('decided_by', '-')}"
+    if ev == "undo_refused":
+        return e.get("reason", "")
     if ev == "write_rolled_back":
         return f"would have changed {e.get('would_change')} rows, {e.get('approved_rows')} approved"
     if ev in ("denied", "stopped"):
@@ -94,7 +98,8 @@ def write_view(record: dict, masker: Masker, ttl: int) -> dict:
         status = "expired"
     return {
         "id": record["id"], "status": status, "agent": record["agent"],
-        "on_behalf_of": record.get("on_behalf_of"), "reason": record.get("reason") or "",
+        "on_behalf_of": record.get("on_behalf_of"), "scope": record.get("scope"),
+        "reason": record.get("reason") or "",
         "statement": record.get("statement"), "tables": record.get("tables") or [],
         "sql": masker.scrub_text(record["sql"]), "warnings": record.get("warnings") or [],
         "would_affect_rows": record.get("would_affect_rows"), "affected_rows": record.get("affected_rows"),
@@ -103,6 +108,9 @@ def write_view(record: dict, masker: Masker, ttl: int) -> dict:
         "approvals_needed": record.get("approvals_needed", 1),
         "failure": record.get("failure"),
         "created_at": record.get("created_at"),
+        "preview": record.get("preview"), "preview_note": record.get("preview_note"),
+        "undo_until": record.get("undo_until") if status == "executed" else None,
+        "undone_by": record.get("undone_by"),
     }
 
 
@@ -149,10 +157,13 @@ def policy_payload(cfg: Config) -> dict:
         for t, cols in (a.get("read") or {}).items():
             read.append({"table": t, "columns": "*" if cols in ("*", ["*"]) else list(cols)})
         write = [{"table": t, "ops": list(ops or [])} for t, ops in (a.get("write") or {}).items()]
+        rows = dict(a.get("rows") or {}) or None
+        if rows and "claim" in rows and "per_request" not in rows:
+            rows["per_request"] = True
         agents.append({
             "name": name,
             "description": a.get("description", ""),
-            "rows": a.get("rows") or None,
+            "rows": rows,
             "read": read,
             "write": write,
             "max_rows": int(a.get("max_rows", 200)),
@@ -176,6 +187,19 @@ _valid_strategy = valid_strategy
 def _rows_entry(agent: str, rows, errs: list[str]) -> dict | None:
     rows = rows or {}
     column = str(rows.get("column") or "").strip()
+    if rows.get("per_request"):
+        if not column:
+            errs.append(f"{agent}: locking rows per request needs a column")
+            return None
+        entry = {"column": column, "per_request": True}
+        claim = str(rows.get("claim") or "").strip()
+        if claim and claim != "rows":
+            entry["claim"] = claim
+        tables = {str(t).strip(): str(c).strip() for t, c in (rows.get("tables") or {}).items()
+                  if str(t).strip() and str(c).strip()}
+        if tables:
+            entry["tables"] = tables
+        return entry
     values = rows.get("values") or []
     if isinstance(values, str):
         values = values.split(",")
@@ -291,8 +315,9 @@ def _build_doc(cfg: Config, data: dict) -> dict:
     doc["agents"] = agents
     doc["masking"] = {"columns": columns, "detectors": detectors}
     doc["approval_ttl_seconds"] = ttl
-    if kept.get("slack"):
-        doc["slack"] = kept["slack"]
+    for key, value in kept.items():
+        if key not in doc and key not in ("database", "require_purpose", "agents", "masking", "approval_ttl_seconds"):
+            doc[key] = value
     return doc
 
 
@@ -396,6 +421,19 @@ def make_handler(cfg: Config, admin_dsn: str):
                 return
             if not self._same_origin():
                 self._json({"ok": False, "error": "cross-origin request refused"}, 403)
+                return
+            if decision and decision[2] == "undo":
+                if not admin_dsn:
+                    self._json({"ok": False, "error": "start the dashboard with --admin-dsn (or LOKRA_ADMIN_DSN) "
+                                                      "to undo writes"}, 400)
+                    return
+                try:
+                    record = undo_write(cfg, decision[1], admin_dsn, f"{getpass.getuser()} (dashboard)")
+                    self._json({"ok": True, "write": write_view(record, Masker(cfg.masking_columns,
+                                                                               cfg.masking_detectors),
+                                                                cfg.approval_ttl_seconds)})
+                except GatewayError as e:
+                    self._json({"ok": False, "error": str(e)}, 409)
                 return
             if decision:
                 try:

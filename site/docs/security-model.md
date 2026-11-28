@@ -25,6 +25,8 @@ The integration tests turn the SQL check off on purpose and confirm the database
 
 An agent never holds a database password. It holds a token signed with a key in `.lokra/signing.key`, naming the agent, the person it acts for and, if the policy requires one, its declared purpose. Tokens last at most 8 hours. `lokra revoke-token` kills one token; `lokra pause` stops every request from an agent at once. See [stop an agent](/docs/stop-agents).
 
+An app can also sign agent tokens with an issuer key from `lokra issuer-key`, limited to the agents its issuer lists. A server-side agent can forward a user's login token from your identity provider, which Lokra checks against the provider's published keys. See [agents for your customers](/docs/customer-agents).
+
 ## The agent's database role
 
 `lokra provision` creates one login role per agent, named `lokra_<agent>`. Each role:
@@ -34,7 +36,7 @@ An agent never holds a database password. It holds a token signed with a key in 
 - is granted only the tables, columns and write operations in its policy, and loses grants that leave the policy;
 - belongs to the `lokra_agents` group, which Lokra uses to tell agent sessions apart from your app's.
 
-Row locks are permissive and restrictive row-level security policies on the agent's role. When a table had row-level security off, Lokra turns it on with a pass-through policy for every role that is not an agent, so your app sees no change. See [row locks](/docs/row-locks).
+Row locks are permissive and restrictive row-level security policies on the agent's role. A lock that follows each request reads the request's account from `lokra.rows()`, which returns it only when the gate's signature, the agent's role and the expiry all check out, so SQL running as the agent cannot switch accounts. When a table had row-level security off, Lokra turns it on with a pass-through policy for every role that is not an agent, so your app sees no change. See [row locks](/docs/row-locks).
 
 ## Reads
 
@@ -54,7 +56,7 @@ Every request, refusal, approval, pause and execution is appended to `.lokra/led
 
 ## Local state
 
-The `.lokra` folder holds the signing key, the agent passwords, pending writes and the ledger. Lokra creates it readable only by your user. Treat it like any credential store: add `.lokra/` to your `.gitignore`, back it up, and restrict who can read it on servers.
+The `.lokra` folder holds the signing key, the agent passwords, issuer keys, pending writes, the ledger, and for 7 days the unmasked rows each executed write changed, which [undo](/docs/approvals#undo-a-write) needs. Lokra creates it readable only by your user. Treat it like any credential store: add `.lokra/` to your `.gitignore`, back it up, and restrict who can read it on servers.
 
 ## Lokra Cloud
 

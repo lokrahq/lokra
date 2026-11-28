@@ -141,7 +141,14 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 .agrow{display:flex;align-items:center;gap:14px;padding:12px 2px;border-bottom:1px solid var(--line)}.agrow:last-child{border-bottom:0}
 .agrow .an{flex:1;min-width:0}.agrow .an b{font-size:14px}.agrow .an small{display:block;color:var(--faint);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .agrow .stt{font-size:12.5px;font-weight:500;white-space:nowrap}.agrow .stt.run{color:var(--grn)}.agrow .stt.pau{color:var(--red)}
-.wrecent .st{font-size:12.5px;font-weight:500}.st.approved,.st.executed{color:var(--grn)}.st.denied,.st.expired,.st.failed{color:var(--red)}
+.wrecent .st{font-size:12.5px;font-weight:500}.st.approved,.st.executed{color:var(--grn)}.st.denied,.st.expired,.st.failed{color:var(--red)}.st.undone{color:var(--muted)}
+.pview{margin:0 0 12px}.pview .ph{font-size:12.5px;font-weight:600;margin-bottom:6px}.pview .ph .d{font-weight:400}
+.pscroll{overflow-x:auto;border:1px solid var(--line);border-radius:9px}
+.pview table{border-collapse:collapse;font-size:12.5px;width:100%}.pview th,.pview td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;white-space:nowrap}
+.pview tr:last-child td{border-bottom:0}.pview th{background:var(--soft);font-weight:500;color:var(--muted)}
+.pview s{color:var(--red)}.pview b{color:var(--grn);font-weight:600}.pview tr.pdel td{color:var(--red);text-decoration:line-through}.pview tr.pnew td{color:var(--grn)}
+.pnote{font-size:12.5px;color:var(--muted);margin:0 0 12px}
+.btn.undo{font-size:12px;padding:3px 9px;margin-left:8px}
 @media(max-width:860px){.statbar{flex-wrap:wrap}.stat{flex:1 1 50%;border-bottom:1px solid var(--line)}.two{grid-template-columns:1fr}.side{display:none}main{padding:22px}td.hide{display:none}}
 </style>
 </head>
@@ -352,8 +359,8 @@ async function loadWrites(){
   d.pending.forEach(w=>{
     const c=el("div","wcard");
     c.innerHTML=`<div class="wt"><b>${esc(w.agent)} wants to ${esc((w.statement||"write").toUpperCase())} ${esc(w.tables.join(", "))}</b><small>${esc(w.id)} · ${ago(w.created_at)}</small></div>`+
-      `<p class="why">${w.reason?"“"+esc(w.reason)+"”":"No reason given."}${w.on_behalf_of?" On behalf of <b>"+esc(w.on_behalf_of)+"</b>.":""}</p>`+
-      `<pre>${esc(w.sql)}</pre>`+
+      `<p class="why">${w.reason?"“"+esc(w.reason)+"”":"No reason given."}${w.on_behalf_of?" On behalf of <b>"+esc(w.on_behalf_of)+"</b>.":""}${w.scope?" Only rows where <b>"+esc(w.scope)+"</b>.":""}</p>`+
+      `<pre>${esc(w.sql)}</pre>`+previewTable(w)+
       `<div class="meta"><span>Dry run: <b>${w.would_affect_rows??"?"} row${w.would_affect_rows===1?"":"s"}</b> would change</span>`+
       (w.approvals_needed>1?`<span>Needs two people${w.approvals.length?": approved by <b>"+w.approvals.map(esc).join(", ")+"</b>, one more to go":""}</span>`:"")+`</div>`+
       (w.warnings.length?`<div class="warn">${w.warnings.map(esc).join("<br>")}</div>`:"");
@@ -362,7 +369,32 @@ async function loadWrites(){
     ok.onclick=()=>decideWrite(w.id,"approve",[ok,no]);no.onclick=()=>decideWrite(w.id,"deny",[ok,no]);
     acts.append(ok,no);c.appendChild(acts);box.appendChild(c);
   });
-  $("[data-decided]").innerHTML=d.recent.map(w=>`<tr><td class="t">${esc(w.id)}</td><td>${esc(w.agent)}</td><td><span class="st ${esc(w.status)}">${esc(w.status)}</span>${w.decided_by?` <span class="d">by ${esc(w.decided_by)}</span>`:""}</td><td class="d hide">${w.affected_rows??w.would_affect_rows??""}</td></tr>`).join("")||'<tr><td class="d">No decisions yet.</td></tr>';
+  const now=Date.now()/1000;
+  $("[data-decided]").innerHTML=d.recent.map(w=>`<tr><td class="t">${esc(w.id)}</td><td>${esc(w.agent)}</td><td><span class="st ${esc(w.status)}">${esc(w.status)}</span>${(w.undone_by||w.decided_by)?` <span class="d">by ${esc(w.undone_by||w.decided_by)}</span>`:""}${w.undo_until&&w.undo_until>now?`<button class="btn undo" type="button" data-undo="${esc(w.id)}">Undo</button>`:""}</td><td class="d hide">${w.affected_rows??w.would_affect_rows??""}</td></tr>`).join("")||'<tr><td class="d">No decisions yet.</td></tr>';
+  $$("[data-undo]").forEach(b=>b.onclick=()=>undoWrite(b.dataset.undo,b));
+}
+function previewTable(w){
+  const p=w.preview;
+  if(!p)return w.preview_note?`<p class="pnote">${esc(w.preview_note)}</p>`:"";
+  const nkey=p.key.length,cell=v=>v===null||v===undefined?"NULL":esc(String(v));
+  const body=p.rows.map(r=>{
+    if(r.before&&r.after)return `<tr>${p.columns.map((c,i)=>i<nkey||r.before[i]===r.after[i]?`<td>${cell(r.after[i])}</td>`:`<td><s>${cell(r.before[i])}</s> → <b>${cell(r.after[i])}</b></td>`).join("")}</tr>`;
+    return `<tr class="${r.after?"pnew":"pdel"}">${(r.after||r.before).map(v=>`<td>${cell(v)}</td>`).join("")}</tr>`;
+  }).join("");
+  const title={update:"What changes",insert:"Rows it adds",delete:"Rows it removes"}[p.statement]||"Rows";
+  const more=p.total>p.rows.length?` <span class="d">first ${p.rows.length} of ${p.total}</span>`:"";
+  return `<div class="pview"><div class="ph">${title} in ${esc(p.table)}${more}</div><div class="pscroll"><table><thead><tr>${p.columns.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div></div>`;
+}
+async function undoWrite(id,btn){
+  if(!confirm(`Undo ${id}? This puts back the rows it changed, as they were before it ran.`))return;
+  btn.disabled=true;
+  const msg=$("[data-write-msg]");
+  try{
+    const r=await (await fetch(`/api/writes/${id}/undo`,{method:"POST"})).json();
+    msg.hidden=false;msg.className="savemsg "+(r.ok?"ok":"err");
+    msg.textContent=r.ok?`${id} undone. Its rows are back as they were.`:r.error;
+  }catch(e){msg.hidden=false;msg.className="savemsg err";msg.textContent="Could not reach the dashboard server.";}
+  loadWrites();
 }
 async function decideWrite(id,action,btns){
   btns.forEach(b=>b.disabled=true);
@@ -412,11 +444,15 @@ function agentCard(a){
   const fg=el("div","fgrid");
   const rw=a.rows||{};
   fg.innerHTML=`<div><label class="fl">Lock rows by column</label><input data-k="rowcol" placeholder="e.g. org_id" value="${esc(rw.column||"")}"></div>`+
-    `<div><label class="fl">Values it may see</label><input data-k="rowvals" placeholder="e.g. 42, 57" value="${esc((rw.values||[]).join(", "))}"></div>`+
+    `<div><label class="fl">Values it may see</label><input data-k="rowvals" placeholder="${rw.per_request?"Named by each request":"e.g. 42, 57"}" value="${esc((rw.values||[]).join(", "))}" ${rw.per_request?"disabled":""}>`+
+    `<label class="chk${rw.per_request?" on":""}" style="margin-top:8px"><input type="checkbox" data-k="perreq" ${rw.per_request?"checked":""}>Each request names its rows</label></div>`+
     `<div><label class="fl">Max rows per read</label><input type="number" min="1" data-k="maxrows" value="${esc(a.max_rows||200)}"></div>`+
     `<div class="full"><label class="fl">Description</label><textarea data-k="description" placeholder="What this agent does">${esc(a.description)}</textarea></div>`+
     `<div class="full"><label class="fl">Allowed purposes (optional, comma-separated)</label><input data-k="purposes" placeholder="e.g. customer-support, billing" value="${esc((a.purposes||[]).join(", "))}"></div>`;
   card.appendChild(fg);
+  const perreq=fg.querySelector('[data-k="perreq"]'),rowvals=fg.querySelector('[data-k="rowvals"]');
+  perreq.onchange=()=>{perreq.closest(".chk").classList.toggle("on",perreq.checked);rowvals.disabled=perreq.checked;
+    rowvals.placeholder=perreq.checked?"Named by each request":"e.g. 42, 57";if(perreq.checked)rowvals.value="";};
   card.appendChild(el("div","sub2",null)).textContent="Can read";
   card.appendChild(el("div","rowhd r",'<span>Table</span><span>Columns</span><span></span>'));
   const reads=el("div","reads");(a.read||[]).forEach(r=>reads.appendChild(readRow(r.table,colsToText(r.columns))));card.appendChild(reads);
@@ -425,7 +461,7 @@ function agentCard(a){
   card.appendChild(el("div","rowhd w",'<span>Table</span><span>Operations</span>'));
   const writes=el("div","writes");(a.write||[]).forEach(w=>writes.appendChild(writeRow(w.table,w.ops||[])));card.appendChild(writes);
   const addW=el("button","btn ghost","+ Add table");addW.type="button";addW.onclick=()=>writes.appendChild(writeRow("",[]));card.appendChild(addW);
-  card._reads=reads;card._writes=writes;card._rowTables=rw.tables||{};
+  card._reads=reads;card._writes=writes;card._rowTables=rw.tables||{};card._rowClaim=rw.claim||"";
   return card;
 }
 function colRule(column,strategy){
@@ -456,7 +492,8 @@ function renderPolicy(p){
 function gather(){
   const agents=$$("[data-agents] .acard").map(card=>{
     const v=k=>{const n=card.querySelector(`.ah [data-k="${k}"],.fgrid [data-k="${k}"]`);return n?n.value:"";};
-    const rows={column:v("rowcol").trim(),values:v("rowvals"),tables:card._rowTables};
+    const perReq=card.querySelector('.fgrid [data-k="perreq"]').checked;
+    const rows={column:v("rowcol").trim(),values:perReq?"":v("rowvals"),tables:card._rowTables,per_request:perReq,claim:perReq?card._rowClaim:""};
     const read=[...card._reads.querySelectorAll(".grow")].map(r=>({table:r.querySelector('[data-k="table"]').value.trim(),columns:r.querySelector('[data-k="cols"]').value.trim()})).filter(r=>r.table);
     const write=[...card._writes.querySelectorAll(".grow")].map(r=>({table:r.querySelector('[data-k="table"]').value.trim(),ops:[...r.querySelectorAll("[data-op]")].filter(x=>x.checked).map(x=>x.dataset.op)})).filter(r=>r.table);
     const purposes=v("purposes").split(",").map(s=>s.trim()).filter(Boolean);

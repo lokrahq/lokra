@@ -244,7 +244,8 @@ def test_evidence_pack(tmp_path):
     ]
     ev = build(cfg, entries, True)
     assert ev["summary"] == {"agents": 1, "reads": 1, "blocked": 1, "writes_proposed": 1,
-                             "writes_approved": 1, "writes_denied": 0, "writes_executed": 1, "masked_total": 2}
+                             "writes_approved": 1, "writes_denied": 0, "writes_executed": 1, "writes_undone": 0,
+                             "masked_total": 2}
     assert ev["change_control"]["approvers"] == ["alice"]
     assert ev["agents"][0]["role"] == "lokra_bot"
     md = format_markdown(ev)
@@ -623,3 +624,73 @@ def test_admin_connections_give_up_after_ten_seconds_unless_told_otherwise(monke
     monkeypatch.setenv("PGCONNECT_TIMEOUT", "3")
     introspect.connect("postgresql://admin@db.internal/shop")
     assert seen == [10, None, None]
+
+
+def test_per_request_row_locks_issuers_and_logins_in_the_policy(tmp_path):
+    from lokra.config import ConfigError, load_config
+
+    def load(rows: str, extra: str = ""):
+        (tmp_path / "policies.yaml").write_text(
+            f"agents:\n  bot:\n    rows: {rows}\n    read: {{orders: '*'}}\n{extra}")
+        return load_config(tmp_path / "policies.yaml")
+
+    lock = load("{column: account_id, per_request: true}").agent("bot").rows
+    assert lock.per_request and lock.claim == "rows" and lock.values == []
+    assert lock.describe() == "rows where account_id is the one each request names"
+    assert lock.describe(["42"]) == "rows where account_id in ['42']"
+    assert load("{column: account_id, claim: org_id}").agent("bot").rows.per_request
+    assert not load("{column: account_id, values: [1]}").agent("bot").rows.per_request
+    cfg = load("{column: account_id, per_request: true}",
+               "issuers: {webapp: {agents: [bot]}}\n"
+               "identity: [{issuer: 'https://a.example/', audience: api}, {issuer: 'https://b.example/'}]\n")
+    assert cfg.issuers == {"webapp": ["bot"]}
+    assert [(l.issuer, l.audience) for l in cfg.logins] == [("https://a.example/", "api"), ("https://b.example/", None)]
+    for rows, extra, message in (
+            ("{column: account_id, per_request: true, values: [1]}", "", "both values and per_request"),
+            ("{column: account_id}", "", "needs at least one value"),
+            ("{column: account_id, per_request: yes please}", "", "true or false"),
+            ("{column: account_id, per_request: true, claims: org}", "", "unknown rows setting claims"),
+            ("{column: account_id, claim: ''}", "", "rows.claim names"),
+            ("{column: account_id, per_request: true}", "issuers: {webapp: {agents: [nobody]}}\n", "does not define"),
+            ("{column: account_id, per_request: true}", "issuers: {'web app': {agents: [bot]}}\n", "letters, numbers"),
+            ("{column: account_id, per_request: true}", "issuers: {webapp: [bot]}\n", "should list the agents"),
+            ("{column: account_id, per_request: true}", "identity: {issuer: 'http://a.example/'}\n", "https://"),
+            ("{column: account_id, per_request: true}", "identity: {issuer: 'https://a/', scope: x}\n", "should look like")):
+        with pytest.raises(ConfigError, match=message):
+            load(rows, extra)
+
+
+def test_scope_signature_matches_what_postgres_checks():
+    import hashlib
+
+    from lokra import scope
+
+    key = scope.key(b"gate signing key")
+    signed = scope.sign(key, "lokra_bot", [42, "a.b"])
+    body, sig = signed[:-65], signed[-64:]
+    inner, outer = scope._pads(key)
+    assert signed[-65] == "."
+    assert hashlib.sha256(outer + hashlib.sha256(inner + body.encode()).digest()).hexdigest() == sig
+    assert json.loads(body)["rows"] == ["42", "a.b"] and json.loads(body)["role"] == "lokra_bot"
+    assert scope.key(b"another gate") != key and len(scope.key_id(key)) == 16
+
+
+def test_dashboard_editor_keeps_per_request_locks_and_identity_settings(tmp_path):
+    from lokra.config import load_config
+    from lokra.dashboard import _build_doc, policy_payload
+
+    (tmp_path / "policies.yaml").write_text(
+        "database: {host: 127.0.0.1, port: 5432, dbname: shop}\n"
+        "agents:\n  bot:\n    rows: {column: account_id, claim: org_id}\n    read: {orders: '*'}\n"
+        "issuers: {webapp: {agents: [bot]}}\n"
+        "identity: {issuer: 'https://a.example/', audience: api}\n"
+        "slack: {channel: C123}\n")
+    cfg = load_config(tmp_path / "policies.yaml")
+    payload = policy_payload(cfg)
+    payload["agents"][0]["rows"] = {**payload["agents"][0]["rows"], "values": ""}
+    doc = _build_doc(cfg, payload)
+    assert doc["agents"]["bot"]["rows"] == {"column": "account_id", "per_request": True, "claim": "org_id"}
+    assert doc["issuers"] == {"webapp": {"agents": ["bot"]}}
+    assert doc["identity"] == {"issuer": "https://a.example/", "audience": "api"}
+    assert doc["slack"] == {"channel": "C123"}
+    assert "require_purpose" not in doc

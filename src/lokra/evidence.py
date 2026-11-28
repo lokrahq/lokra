@@ -87,6 +87,7 @@ def build(cfg: Config, entries: list[dict], chain_ok: bool) -> dict:
             "writes_approved": ev.get("write_approved", 0),
             "writes_denied": ev.get("write_denied", 0),
             "writes_executed": ev.get("write_executed", 0),
+            "writes_undone": ev.get("write_undone", 0),
             "masked_total": sum(by_type.values()),
         },
         "agents": agents,
@@ -95,7 +96,8 @@ def build(cfg: Config, entries: list[dict], chain_ok: bool) -> dict:
                            "proposed": ev.get("write_proposed", 0),
                            "approved": ev.get("write_approved", 0),
                            "denied": ev.get("write_denied", 0),
-                           "executed": ev.get("write_executed", 0)},
+                           "executed": ev.get("write_executed", 0),
+                           "undone": ev.get("write_undone", 0)},
         "access_denials": {"blocked": blocked,
                            "identity_denials": rep["identity_denials"],
                            "top_reasons": [{"reason": r, "count": c} for r, c in rep["blocked_reasons"]]},
@@ -126,7 +128,7 @@ def format_markdown(ev: dict) -> str:
         f"- Agents under policy: **{s['agents']}**",
         f"- Statements processed: **{s['reads']}** reads, **{s['blocked']}** blocked",
         f"- Changes: {s['writes_proposed']} proposed, {s['writes_approved']} approved, "
-        f"{s['writes_denied']} denied, {s['writes_executed']} executed",
+        f"{s['writes_denied']} denied, {s['writes_executed']} executed, {s['writes_undone']} undone",
         f"- Sensitive identifiers masked: **{s['masked_total']}**",
     ]
     if ev["purposes"]:
@@ -173,7 +175,8 @@ def format_markdown(ev: dict) -> str:
         "were approved.",
         "",
         f"This period: {cc['proposed']} proposed, {cc['approved']} approved "
-        f"({cc['approved_by_policy']} by policy), {cc['denied']} denied, {cc['executed']} executed. "
+        f"({cc['approved_by_policy']} by policy), {cc['denied']} denied, {cc['executed']} executed, "
+        f"{cc['undone']} undone. "
         f"Approvers: {', '.join(cc['approvers']) or 'none recorded'}.",
         "",
         "### 4. Tamper-evident audit log",

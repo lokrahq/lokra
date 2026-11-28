@@ -16,6 +16,8 @@ from .config import Config, ConfigError
 from .dashboard import write_view
 from .gateway import GatewayError, decide, list_pending
 from .masking import Masker
+from .changes import preview_lines
+from .net import tls_context
 
 APPROVE, DENY, PAUSE, RESUME = "lokra_approve", "lokra_deny", "lokra_pause", "lokra_resume"
 MAX_SQL = 2800
@@ -29,11 +31,16 @@ def _detail_blocks(w: dict) -> list[dict]:
     context = [f"`{w['id']}`"]
     if w.get("on_behalf_of"):
         context.append(f"on behalf of {w['on_behalf_of']}")
+    if w.get("scope"):
+        context.append(f"only rows where {w['scope']}")
     sql = w["sql"] if len(w["sql"]) <= MAX_SQL else w["sql"][:MAX_SQL] + " …"
     rows = w.get("would_affect_rows")
     lines = [f">{w['reason']}" if w.get("reason") else "_No reason given._",
              f"```{sql}```",
              f"Dry run: *{rows if rows is not None else '?'} row{'' if rows == 1 else 's'}* would change"]
+    changes = preview_lines(w.get("preview"))
+    if changes:
+        lines.append("```" + "\n".join(changes) + "```")
     if w.get("approvals_needed", 1) > 1 and w.get("status") == "pending":
         done = w.get("approvals") or []
         lines.append(f":busts_in_silhouette: Needs two people" +
@@ -188,7 +195,7 @@ def run(cfg: Config, admin_dsn: str | None = None) -> None:
     bot, app = os.environ.get("LOKRA_SLACK_BOT_TOKEN"), os.environ.get("LOKRA_SLACK_APP_TOKEN")
     if not bot or not app:
         raise ConfigError("set LOKRA_SLACK_BOT_TOKEN (xoxb-…) and LOKRA_SLACK_APP_TOKEN (xapp-…)")
-    web = WebClient(token=bot)
+    web = WebClient(token=bot, ssl=tls_context())
     approvals = SlackApprovals(cfg, web, admin_dsn)
 
     def on_request(client, req):

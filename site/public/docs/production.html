@@ -35,7 +35,7 @@
 </header>
 <div class="wrap docs-shell">
   <aside class="docs-side" id="docs-side">
-    <nav class="docs-nav" aria-label="Docs"><p>Getting started</p><ul><li><a href="/docs/">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/install">Install</a></li></ul><p>Self-hosting</p><ul><li><a href="/docs/connect-database">Connect your database</a></li><li><a href="/docs/policies">Write a policy</a></li><li><a href="/docs/masking">Masking</a></li><li><a href="/docs/row-locks">Row locks</a></li><li><a href="/docs/approvals">Approve writes</a></li></ul><p>Running agents</p><ul><li><a href="/docs/connect-clients">Connect AI clients</a></li><li><a href="/docs/production" class="on" aria-current="page">Run in production</a></li><li><a href="/docs/stop-agents">Stop an agent</a></li><li><a href="/docs/slack">Approve in Slack</a></li><li><a href="/docs/audit">Audit ledger and reports</a></li><li><a href="/docs/ci">Use Lokra in CI</a></li></ul><p>Lokra Cloud</p><ul><li><a href="/docs/cloud">Lokra Cloud</a></li><li><a href="/docs/cloud-gates">Connect a gate</a></li><li><a href="/docs/cloud-alerts">Approve from your phone</a></li><li><a href="/docs/cloud-team">Team and roles</a></li><li><a href="/docs/cloud-activity">Activity and export</a></li><li><a href="/docs/cloud-billing">Plans and billing</a></li></ul><p>Reference</p><ul><li><a href="/docs/cli">CLI reference</a></li><li><a href="/docs/policy-reference">Policy file reference</a></li><li><a href="/docs/mcp-tools">MCP tools reference</a></li><li><a href="/docs/environment">Environment variables</a></li><li><a href="/docs/security-model">Security model</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li></ul></nav>
+    <nav class="docs-nav" aria-label="Docs"><p>Getting started</p><ul><li><a href="/docs/">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/install">Install</a></li></ul><p>Self-hosting</p><ul><li><a href="/docs/connect-database">Connect your database</a></li><li><a href="/docs/policies">Write a policy</a></li><li><a href="/docs/masking">Masking</a></li><li><a href="/docs/row-locks">Row locks</a></li><li><a href="/docs/approvals">Approve writes</a></li></ul><p>Running agents</p><ul><li><a href="/docs/connect-clients">Connect AI clients</a></li><li><a href="/docs/customer-agents">Agents for your customers</a></li><li><a href="/docs/production" class="on" aria-current="page">Run in production</a></li><li><a href="/docs/stop-agents">Stop an agent</a></li><li><a href="/docs/slack">Approve in Slack</a></li><li><a href="/docs/audit">Audit ledger and reports</a></li><li><a href="/docs/ci">Use Lokra in CI</a></li></ul><p>Lokra Cloud</p><ul><li><a href="/docs/cloud">Lokra Cloud</a></li><li><a href="/docs/cloud-gates">Connect a gate</a></li><li><a href="/docs/cloud-alerts">Approve from your phone</a></li><li><a href="/docs/cloud-team">Team and roles</a></li><li><a href="/docs/cloud-activity">Activity and export</a></li><li><a href="/docs/cloud-billing">Plans and billing</a></li></ul><p>Reference</p><ul><li><a href="/docs/cli">CLI reference</a></li><li><a href="/docs/policy-reference">Policy file reference</a></li><li><a href="/docs/mcp-tools">MCP tools reference</a></li><li><a href="/docs/environment">Environment variables</a></li><li><a href="/docs/security-model">Security model</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li></ul></nav>
   </aside>
   <main class="docs-main">
     <p class="docs-eyebrow">Running agents</p>
@@ -164,6 +164,11 @@
 <td>none</td>
 <td>A declared purpose-of-use, recorded on every request. See <a href="/docs/policies">policies</a>.</td>
 </tr>
+<tr>
+<td><code>--rows</code></td>
+<td>none</td>
+<td>For an agent that locks rows per request: a value of its lock column this token may see. Repeat it for several.</td>
+</tr>
 </tbody>
 </table>
 <p>The token looks like <code>lokra1.&lt;payload&gt;.&lt;signature&gt;</code>. Its payload holds the agent name, the person it acts for, the issue and expiry times, a token id and the purpose, if any. Lokra checks the signature and expiry on every call, so a forged or expired token fails:</p>
@@ -198,6 +203,7 @@
 <li><strong>stdio:</strong> set <code>LOKRA_TOKEN</code> in the environment of <code>lokra serve</code>.</li>
 <li><strong>HTTP:</strong> send it on every request as <code>Authorization: Bearer &lt;token&gt;</code>.</li>
 </ul>
+<p>Over HTTP, an agent that serves your customers also sends the signed-in user's login token as <code>X-Lokra-User</code>, and an app with its own login can sign agent tokens itself. See <a href="/docs/customer-agents">agents for your customers</a>.</p>
 <p>Tokens are not refreshed for you. Plan for something to mint a new token at least every 8 hours, such as a job on the Lokra host that hands it to the agent's platform. To cut off one token early, revoke it; see <a href="/docs/stop-agents#revoke-one-token">stop an agent</a>.</p>
 <blockquote class="callout warning">
 <p><strong>Warning:</strong> Anyone with <code>.lokra/signing.key</code> can mint a token for any agent. Keep it readable only by the user that runs Lokra, and never copy it to agent hosts.</p>
@@ -227,7 +233,7 @@
 </thead>
 <tbody>
 <tr>
-<td><code>0.8.3</code></td>
+<td><code>0.8.4</code></td>
 <td>That exact release. Pin this in production.</td>
 </tr>
 <tr>
@@ -242,13 +248,13 @@
 </table>
 <p>The image runs <code>lokra serve --http --host 0.0.0.0 --port 8787</code>, with <code>/work</code> as its working folder. It reads <code>/work/policies.yaml</code> and keeps its state in <code>/work/.lokra</code>, so mount a directory that persists. Its entrypoint is <code>lokra</code>, so anything after the image name is a Lokra command. The image includes the Slack extra.</p>
 <div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>docker<span class="t-w"> </span>run<span class="t-w"> </span>-d<span class="t-w"> </span>--name<span class="t-w"> </span>lokra<span class="t-w"> </span>-p<span class="t-w"> </span><span class="t-m">127</span>.0.0.1:8787:8787<span class="t-w"> </span><span class="t-se">\</span>
-<span class="t-w">  </span>--user<span class="t-w"> </span><span class="t-s2">"</span><span class="t-k">$(</span>id<span class="t-w"> </span>-u<span class="t-k">)</span><span class="t-s2">:</span><span class="t-k">$(</span>id<span class="t-w"> </span>-g<span class="t-k">)</span><span class="t-s2">"</span><span class="t-w"> </span>-v<span class="t-w"> </span><span class="t-s2">"</span><span class="t-nv">$PWD</span><span class="t-s2">:/work"</span><span class="t-w"> </span>ghcr.io/lokrahq/lokra:0.8.3
+<span class="t-w">  </span>--user<span class="t-w"> </span><span class="t-s2">"</span><span class="t-k">$(</span>id<span class="t-w"> </span>-u<span class="t-k">)</span><span class="t-s2">:</span><span class="t-k">$(</span>id<span class="t-w"> </span>-g<span class="t-k">)</span><span class="t-s2">"</span><span class="t-w"> </span>-v<span class="t-w"> </span><span class="t-s2">"</span><span class="t-nv">$PWD</span><span class="t-s2">:/work"</span><span class="t-w"> </span>ghcr.io/lokrahq/lokra:0.8.4
 </code></pre></div>
 
 <p>Run other commands against the same mount:</p>
-<div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>docker<span class="t-w"> </span>run<span class="t-w"> </span>--rm<span class="t-w"> </span>--user<span class="t-w"> </span><span class="t-s2">"</span><span class="t-k">$(</span>id<span class="t-w"> </span>-u<span class="t-k">)</span><span class="t-s2">:</span><span class="t-k">$(</span>id<span class="t-w"> </span>-g<span class="t-k">)</span><span class="t-s2">"</span><span class="t-w"> </span>-v<span class="t-w"> </span><span class="t-s2">"</span><span class="t-nv">$PWD</span><span class="t-s2">:/work"</span><span class="t-w"> </span>ghcr.io/lokrahq/lokra:0.8.3<span class="t-w"> </span><span class="t-se">\</span>
+<div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>docker<span class="t-w"> </span>run<span class="t-w"> </span>--rm<span class="t-w"> </span>--user<span class="t-w"> </span><span class="t-s2">"</span><span class="t-k">$(</span>id<span class="t-w"> </span>-u<span class="t-k">)</span><span class="t-s2">:</span><span class="t-k">$(</span>id<span class="t-w"> </span>-g<span class="t-k">)</span><span class="t-s2">"</span><span class="t-w"> </span>-v<span class="t-w"> </span><span class="t-s2">"</span><span class="t-nv">$PWD</span><span class="t-s2">:/work"</span><span class="t-w"> </span>ghcr.io/lokrahq/lokra:0.8.4<span class="t-w"> </span><span class="t-se">\</span>
 <span class="t-w">  </span>provision<span class="t-w"> </span>--admin-dsn<span class="t-w"> </span><span class="t-s2">"postgresql://admin:secret@db.internal:5432/app"</span>
-docker<span class="t-w"> </span>run<span class="t-w"> </span>--rm<span class="t-w"> </span>--user<span class="t-w"> </span><span class="t-s2">"</span><span class="t-k">$(</span>id<span class="t-w"> </span>-u<span class="t-k">)</span><span class="t-s2">:</span><span class="t-k">$(</span>id<span class="t-w"> </span>-g<span class="t-k">)</span><span class="t-s2">"</span><span class="t-w"> </span>-v<span class="t-w"> </span><span class="t-s2">"</span><span class="t-nv">$PWD</span><span class="t-s2">:/work"</span><span class="t-w"> </span>ghcr.io/lokrahq/lokra:0.8.3<span class="t-w"> </span><span class="t-se">\</span>
+docker<span class="t-w"> </span>run<span class="t-w"> </span>--rm<span class="t-w"> </span>--user<span class="t-w"> </span><span class="t-s2">"</span><span class="t-k">$(</span>id<span class="t-w"> </span>-u<span class="t-k">)</span><span class="t-s2">:</span><span class="t-k">$(</span>id<span class="t-w"> </span>-g<span class="t-k">)</span><span class="t-s2">"</span><span class="t-w"> </span>-v<span class="t-w"> </span><span class="t-s2">"</span><span class="t-nv">$PWD</span><span class="t-s2">:/work"</span><span class="t-w"> </span>ghcr.io/lokrahq/lokra:0.8.4<span class="t-w"> </span><span class="t-se">\</span>
 <span class="t-w">  </span>mint-token<span class="t-w"> </span>support-bot<span class="t-w"> </span>--ttl<span class="t-w"> </span><span class="t-m">28800</span>
 </code></pre></div>
 
@@ -261,7 +267,7 @@ docker<span class="t-w"> </span>run<span class="t-w"> </span>--rm<span class="t-
 <p>This runs the HTTP server, <code>lokra cloud</code> and Caddy, all sharing one state directory. Put <code>policies.yaml</code> in <code>./lokra</code> and make that directory owned by uid 10001 (<code>sudo chown -R 10001:10001 lokra</code>).</p>
 <div class="hl" data-lang="yaml"><div class="code-head"><span>compose.yaml</span></div><pre><span></span><code><span class="t-nt">services</span><span class="t-p">:</span>
 <span class="t-w">  </span><span class="t-nt">lokra</span><span class="t-p">:</span>
-<span class="t-w">    </span><span class="t-nt">image</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">ghcr.io/lokrahq/lokra:0.8.3</span>
+<span class="t-w">    </span><span class="t-nt">image</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">ghcr.io/lokrahq/lokra:0.8.4</span>
 <span class="t-w">    </span><span class="t-nt">restart</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">unless-stopped</span>
 <span class="t-w">    </span><span class="t-nt">volumes</span><span class="t-p">:</span>
 <span class="t-w">      </span><span class="t-p t-p-Indicator">-</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">./lokra:/work</span>
@@ -269,7 +275,7 @@ docker<span class="t-w"> </span>run<span class="t-w"> </span>--rm<span class="t-
 <span class="t-w">      </span><span class="t-p t-p-Indicator">-</span><span class="t-w"> </span><span class="t-s">"8787"</span>
 
 <span class="t-w">  </span><span class="t-nt">lokra-cloud</span><span class="t-p">:</span>
-<span class="t-w">    </span><span class="t-nt">image</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">ghcr.io/lokrahq/lokra:0.8.3</span>
+<span class="t-w">    </span><span class="t-nt">image</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">ghcr.io/lokrahq/lokra:0.8.4</span>
 <span class="t-w">    </span><span class="t-nt">restart</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">unless-stopped</span>
 <span class="t-w">    </span><span class="t-nt">command</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p t-p-Indicator">[</span><span class="t-s">"cloud"</span><span class="t-p t-p-Indicator">]</span>
 <span class="t-w">    </span><span class="t-nt">env_file</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">./cloud.env</span>
@@ -406,8 +412,18 @@ journalctl<span class="t-w"> </span>-u<span class="t-w"> </span>lokra<span class
 </tr>
 <tr>
 <td><code>pending/</code></td>
-<td>One file per proposed write, with its approvals</td>
+<td>One file per proposed write, with its approvals and masked row preview</td>
 <td>Pending and approved writes are gone; agents must propose them again</td>
+</tr>
+<tr>
+<td><code>undo/</code></td>
+<td>The unmasked rows each executed write changed, kept 7 days</td>
+<td>Those writes can no longer be undone</td>
+</tr>
+<tr>
+<td><code>issuers.json</code></td>
+<td>The keys apps sign their own agent tokens with</td>
+<td>Run <code>lokra issuer-key</code> again and give each app its new key</td>
 </tr>
 <tr>
 <td><code>ledger.jsonl</code></td>
@@ -468,7 +484,7 @@ sudo<span class="t-w"> </span>systemctl<span class="t-w"> </span>restart<span cl
 </tr>
 <tr>
 <td>The container image</td>
-<td>Change the tag, for example <code>0.8.3</code> to the new version, and recreate the container</td>
+<td>Change the tag, for example <code>0.8.4</code> to the new version, and recreate the container</td>
 </tr>
 </tbody>
 </table>
@@ -483,7 +499,7 @@ sudo<span class="t-w"> </span>systemctl<span class="t-w"> </span>restart<span cl
 <li>You know how to <a href="/docs/stop-agents">stop an agent</a> before you need to.</li>
 </ul>
     </div>
-    <nav class="docs-pager" aria-label="Pages"><a class="prev" href="/docs/connect-clients"><span>Previous</span>Connect AI clients</a><a class="next" href="/docs/stop-agents"><span>Next</span>Stop an agent</a></nav>
+    <nav class="docs-pager" aria-label="Pages"><a class="prev" href="/docs/customer-agents"><span>Previous</span>Agents for your customers</a><a class="next" href="/docs/stop-agents"><span>Next</span>Stop an agent</a></nav>
     <p class="docs-edit"><a href="https://github.com/lokrahq/lokra/edit/main/site/docs/production.md">Edit this page on GitHub</a></p>
   </main>
   <aside class="docs-toc"><p>On this page</p><ul><li><a href="#stdio-or-http">Stdio or HTTP</a></li><li><a href="#serve-over-http">Serve over HTTP</a></li><li><a href="#tokens">Tokens</a></li><li><a href="#put-tls-in-front">Put TLS in front</a></li><li><a href="#run-in-a-container">Run in a container</a></li><li><a href="#run-with-systemd">Run with systemd</a></li><li><a href="#where-state-lives">Where state lives</a></li><li><a href="#change-the-policy">Change the policy</a></li><li><a href="#upgrade">Upgrade</a></li><li><a href="#checklist">Checklist</a></li></ul></aside>

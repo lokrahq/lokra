@@ -1,6 +1,6 @@
 """Write the Homebrew formula for a release from its SHA256SUMS file.
 
-    python scripts/homebrew_formula.py 0.8.3 dist/SHA256SUMS > Formula/lokra.rb
+    python scripts/homebrew_formula.py 0.8.4 dist/SHA256SUMS > Formula/lokra.rb
 
 The release workflow commits the output to github.com/lokrahq/homebrew-tap, which is what
 `brew install lokrahq/tap/lokra` reads.

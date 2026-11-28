@@ -5,7 +5,7 @@ import secrets
 import psycopg
 from psycopg import sql
 
-from . import controls
+from . import controls, scope
 from .config import AgentPolicy, Config, split_table
 from .introspect import connect, relations, view_problems
 
@@ -46,6 +46,9 @@ def _grant_statements(agent: AgentPolicy, db_name: str, prior_schemas: set[str],
         stmts.append(sql.SQL("GRANT {} ON {} TO {}").format(privs, _ident(table), r))
     for schema in sorted({split_table(t)[0] for t in agent.write}):
         stmts.append(sql.SQL("GRANT USAGE ON ALL SEQUENCES IN SCHEMA {} TO {}").format(sql.Identifier(schema), r))
+    if agent.rows and agent.rows.per_request:
+        stmts.append(sql.SQL("GRANT USAGE ON SCHEMA lokra TO {}").format(r))
+        stmts.append(sql.SQL("GRANT EXECUTE ON FUNCTION lokra.rows() TO {}").format(r))
     return stmts
 
 
@@ -101,13 +104,24 @@ def _drop_agent_policies(conn: psycopg.Connection, agent: AgentPolicy) -> None:
         conn.execute(sql.SQL("DROP POLICY {} ON {}").format(sql.Identifier(name), sql.Identifier(schema, table)))
 
 
+def _column_type(conn: psycopg.Connection, table: str, column: str) -> str:
+    return conn.execute("SELECT format_type(a.atttypid, a.atttypmod) FROM pg_attribute a "
+                        "JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace "
+                        "WHERE n.nspname = %s AND c.relname = %s AND a.attname = %s",
+                        (*split_table(table), column)).fetchone()[0]
+
+
 def _apply_row_policies(conn: psycopg.Connection, agent: AgentPolicy, locked: dict[str, str]) -> None:
     r = sql.Identifier(agent.role)
     for table in agent.tables:
         t = _ident(table)
         if table in locked:
-            cond = sql.SQL("{} IN ({})").format(
-                sql.Identifier(locked[table]), sql.SQL(", ").join(map(sql.Literal, agent.rows.values)))
+            column = locked[table]
+            if agent.rows.per_request:
+                cond = scope.condition(column, _column_type(conn, table, column))
+            else:
+                cond = sql.SQL("{} IN ({})").format(
+                    sql.Identifier(column), sql.SQL(", ").join(map(sql.Literal, agent.rows.values)))
             for name, kind in ((f"{agent.role}_rows", "PERMISSIVE"), (f"{agent.role}_lock", "RESTRICTIVE")):
                 conn.execute(sql.SQL("CREATE POLICY {} ON {} AS " + kind + " FOR ALL TO {} USING ({}) WITH CHECK ({})")
                              .format(sql.Identifier(name), t, r, cond, cond))
@@ -189,6 +203,14 @@ def provision(cfg: Config, admin_dsn: str) -> list[str]:
         if problems:
             raise ValueError("; ".join(problems))
         locks = {name: _locked_tables(agent, columns, views) for name, agent in cfg.agents.items()}
+        if any(a.rows and a.rows.per_request for a in cfg.agents.values()):
+            try:
+                with conn.transaction():
+                    scope.install(conn, scope.key(cfg.signing_key()))
+            except psycopg.errors.InsufficientPrivilege as e:
+                admin = conn.execute("SELECT current_user").fetchone()[0]
+                raise ValueError(f"{admin} cannot set up per-request row locks ({e.diag.message_primary}); "
+                                 f"it needs to create the lokra schema, or own it if another role created it") from None
         with conn.transaction():
             for table in sorted({t for tables in locks.values() for t in tables}):
                 if not _rls_enabled(conn, table):
@@ -222,19 +244,21 @@ def provision(cfg: Config, admin_dsn: str) -> list[str]:
             with conn.transaction():
                 for stmt in _grant_statements(agent, cfg.db_name, prior, granted):
                     conn.execute(stmt)
+                if not (agent.rows and agent.rows.per_request) and scope.granted(conn, agent.role):
+                    conn.execute(sql.SQL("REVOKE EXECUTE ON FUNCTION lokra.rows() FROM {}").format(r))
                 _drop_agent_policies(conn, agent)
                 _apply_row_policies(conn, agent, locks[agent.name])
             locked = locks[agent.name]
             if locked:
-                scope = f"{agent.rows.describe()} on {sorted(locked)}"
+                reach = f"{agent.rows.describe()} on {sorted(locked)}"
                 unlocked = sorted(set(agent.tables) - set(locked) - set(views))
                 if unlocked:
-                    scope += f"; all rows on {unlocked}"
+                    reach += f"; all rows on {unlocked}"
             else:
-                scope = "all rows (no row lock)"
+                reach = "all rows (no row lock)"
             if agent.name in paused:
-                scope += ", PAUSED"
-            log.append(f"{past} role {agent.role}: {scope}, "
+                reach += ", PAUSED"
+            log.append(f"{past} role {agent.role}: {reach}, "
                        f"reads {sorted(agent.read)}, writes {sorted(agent.write) or 'none'}")
         with conn.transaction():
             _release_unlocked_tables(conn)

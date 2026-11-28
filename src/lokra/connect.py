@@ -78,7 +78,8 @@ def lokra_command() -> list[str]:
     return [str(Path(found).absolute())] if found else [sys.executable, "-m", "lokra"]
 
 
-def entry(cfg: Config, agent: AgentPolicy, purpose: str | None = None, typed: bool = False) -> dict:
+def entry(cfg: Config, agent: AgentPolicy, purpose: str | None = None, typed: bool = False,
+          rows: list[str] | None = None) -> dict:
     command, *args = lokra_command()
     args += ["--config", str(cfg.path)]
     if cfg.home != (cfg.path.parent / ".lokra").resolve():
@@ -86,6 +87,8 @@ def entry(cfg: Config, agent: AgentPolicy, purpose: str | None = None, typed: bo
     args += ["serve", "--dev-agent", agent.name]
     if purpose:
         args += ["--purpose", purpose]
+    for value in rows or []:
+        args += ["--rows", str(value)]
     return {**({"type": "stdio"} if typed else {}), "command": command, "args": args}
 
 

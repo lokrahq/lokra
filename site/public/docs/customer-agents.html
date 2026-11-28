@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css?v=f18517988e">
+<link rel="stylesheet" href="/docs/docs.css?v=28ec45fd89">
+<meta name="theme-color" content="#ffffff">
+<title>Agents for your customers · Lokra docs</title>
+<meta name="description" content="Give one agent to all your customers, with each request seeing only that customer&#x27;s rows, and tell Lokra who the customer is with a login token, an app-signed token or a Lokra token.">
+<link rel="canonical" href="https://lokra.dev/docs/customer-agents">
+<meta property="og:title" content="Agents for your customers · Lokra docs">
+<meta property="og:description" content="Give one agent to all your customers, with each request seeing only that customer&#x27;s rows, and tell Lokra who the customer is with a login token, an app-signed token or a Lokra token.">
+<meta property="og:image" content="https://lokra.dev/social-preview.png">
+</head>
+<body class="docs">
+<header class="docs-header">
+  <div class="wrap docs-top">
+    <div class="docs-brand"><a class="brand" href="/"><svg viewBox="21.5 26 57 48" aria-hidden="true"><path d="M33 54.5V46.5a17 17 0 0 1 34 0V54.5" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="M25 70.5H75" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg><span>lokra</span></a><a class="docs-label" href="/docs/">Docs</a></div>
+    <div class="docs-search" role="search">
+      <input type="search" placeholder="Search docs" aria-label="Search the docs" autocomplete="off" data-search>
+      <kbd>/</kbd>
+      <div class="docs-results" data-results hidden></div>
+    </div>
+    <nav class="links">
+      <a class="hide-sm" href="https://cloud.lokra.dev">Lokra Cloud</a>
+      <a class="gh" href="https://github.com/lokrahq/lokra"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    </nav>
+    <button class="docs-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="docs-side" data-menu><svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-open" d="M3 6h14M3 10h14M3 14h14"/><path class="i-close" d="M5 5l10 10M15 5L5 15"/></svg></button>
+  </div>
+</header>
+<div class="wrap docs-shell">
+  <aside class="docs-side" id="docs-side">
+    <nav class="docs-nav" aria-label="Docs"><p>Getting started</p><ul><li><a href="/docs/">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/install">Install</a></li></ul><p>Self-hosting</p><ul><li><a href="/docs/connect-database">Connect your database</a></li><li><a href="/docs/policies">Write a policy</a></li><li><a href="/docs/masking">Masking</a></li><li><a href="/docs/row-locks">Row locks</a></li><li><a href="/docs/approvals">Approve writes</a></li></ul><p>Running agents</p><ul><li><a href="/docs/connect-clients">Connect AI clients</a></li><li><a href="/docs/customer-agents" class="on" aria-current="page">Agents for your customers</a></li><li><a href="/docs/production">Run in production</a></li><li><a href="/docs/stop-agents">Stop an agent</a></li><li><a href="/docs/slack">Approve in Slack</a></li><li><a href="/docs/audit">Audit ledger and reports</a></li><li><a href="/docs/ci">Use Lokra in CI</a></li></ul><p>Lokra Cloud</p><ul><li><a href="/docs/cloud">Lokra Cloud</a></li><li><a href="/docs/cloud-gates">Connect a gate</a></li><li><a href="/docs/cloud-alerts">Approve from your phone</a></li><li><a href="/docs/cloud-team">Team and roles</a></li><li><a href="/docs/cloud-activity">Activity and export</a></li><li><a href="/docs/cloud-billing">Plans and billing</a></li></ul><p>Reference</p><ul><li><a href="/docs/cli">CLI reference</a></li><li><a href="/docs/policy-reference">Policy file reference</a></li><li><a href="/docs/mcp-tools">MCP tools reference</a></li><li><a href="/docs/environment">Environment variables</a></li><li><a href="/docs/security-model">Security model</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li></ul></nav>
+  </aside>
+  <main class="docs-main">
+    <p class="docs-eyebrow">Running agents</p>
+    <h1>Agents for your customers</h1>
+    <p class="docs-lede">Give one agent to all your customers, with each request seeing only that customer&#x27;s rows, and tell Lokra who the customer is with a login token, an app-signed token or a Lokra token.</p>
+    <div class="docs-body">
+<p>A support bot on your website talks to many customers, and it must never show one customer another's data. With Lokra, one agent serves all of them: each request says which customer it is for, and Postgres returns only that customer's rows. A prompt that talks the bot into asking for someone else's orders gets nothing back, because the database refuses it, not the bot's instructions.</p>
+<h2 id="how-it-works">How it works<a class="anchor" href="#how-it-works" title="Permanent link">#</a></h2>
+<ol>
+<li>A customer signs in to your app, as they do today.</li>
+<li>They ask your agent something. Your agent's backend calls Lokra with the agent's own token and something that says who the customer is.</li>
+<li>Lokra checks both and works out the customer's account, then hands Postgres that account, signed, before the agent's SQL runs.</li>
+<li>Postgres row-level security returns only rows for that account, after checking the signature. See <a href="/docs/row-locks#what-postgres-checks">what Postgres checks</a>.</li>
+</ol>
+<p>Lokra never signs anyone in and does not replace your login. It reads the proof of login your app already has.</p>
+<h2 id="1-lock-rows-per-request">1. Lock rows per request<a class="anchor" href="#1-lock-rows-per-request" title="Permanent link">#</a></h2>
+<p>In the agent's policy, set <code>per_request: true</code> on its row lock instead of fixed values:</p>
+<div class="hl" data-lang="yaml"><div class="code-head"><span>policies.yaml</span></div><pre><span></span><code><span class="t-nt">agents</span><span class="t-p">:</span>
+<span class="t-w">  </span><span class="t-nt">support-bot</span><span class="t-p">:</span>
+<span class="t-w">    </span><span class="t-nt">rows</span><span class="t-p">:</span>
+<span class="t-w">      </span><span class="t-nt">column</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">account_id</span>
+<span class="t-w">      </span><span class="t-nt">per_request</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">true</span>
+<span class="t-w">    </span><span class="t-nt">read</span><span class="t-p">:</span>
+<span class="t-w">      </span><span class="t-nt">customers</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s">"*"</span>
+<span class="t-w">      </span><span class="t-nt">orders</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s">"*"</span>
+<span class="t-w">      </span><span class="t-nt">notes</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s">"*"</span>
+</code></pre></div>
+
+<p>Then run <code>lokra provision</code>. It installs the <code>lokra</code> schema that checks each request's scope, and locks every table in the agent's policy that has an <code>account_id</code> column. See <a href="/docs/row-locks#lock-rows-per-request">row locks</a> for the details.</p>
+<h2 id="2-say-who-the-customer-is">2. Say who the customer is<a class="anchor" href="#2-say-who-the-customer-is" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Your app</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Signs users in with Auth0, Clerk, Okta, Entra ID, Cognito, Supabase Auth or another OpenID Connect provider</td>
+<td><a href="#your-users-sign-in-with-an-identity-provider">The user's login token</a></td>
+</tr>
+<tr>
+<td>Has its own login, such as Django, Rails or Express sessions</td>
+<td><a href="#your-app-has-its-own-login">A token your app signs</a></td>
+</tr>
+<tr>
+<td>Is a test, or a desktop client for one account</td>
+<td><a href="#testing-and-desktop-clients">A Lokra token</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="your-users-sign-in-with-an-identity-provider">Your users sign in with an identity provider<a class="anchor" href="#your-users-sign-in-with-an-identity-provider" title="Permanent link">#</a></h3>
+<p>Tell Lokra which provider to trust, and which claim of its tokens holds the account:</p>
+<div class="hl" data-lang="yaml"><div class="code-head"><span>policies.yaml</span></div><pre><span></span><code><span class="t-nt">identity</span><span class="t-p">:</span>
+<span class="t-w">  </span><span class="t-nt">issuer</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">https://acme.au.auth0.com/</span>
+<span class="t-w">  </span><span class="t-nt">audience</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">https://api.acme.com</span>
+<span class="t-nt">agents</span><span class="t-p">:</span>
+<span class="t-w">  </span><span class="t-nt">support-bot</span><span class="t-p">:</span>
+<span class="t-w">    </span><span class="t-nt">rows</span><span class="t-p">:</span>
+<span class="t-w">      </span><span class="t-nt">column</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">account_id</span>
+<span class="t-w">      </span><span class="t-nt">claim</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">org_id</span>
+</code></pre></div>
+
+<p>Your agent's backend forwards the signed-in user's token in an <code>X-Lokra-User</code> header, next to the agent's own token. Lokra checks the token's signature against the keys the provider publishes, its issuer, audience and expiry, then reads the account from the claim. The user's email, or their <code>sub</code> if the token has no email, is recorded as who the request was on behalf of.</p>
+<ul>
+<li><code>issuer</code> must match the token's <code>iss</code> claim exactly, including any trailing slash.</li>
+<li>Set <code>audience</code> to your API's identifier whenever the provider issues tokens for several apps. If the provider's tokens carry no <code>aud</code> claim, leave it out.</li>
+<li>A claim with dots, such as <code>app_metadata.tenant_id</code>, is read as a path when no claim has that exact name. Auth0's namespaced claims, such as <code>https://acme.com/org_id</code>, are matched by their exact name.</li>
+<li>Lokra accepts only tokens signed with the provider's public keys (RS256, ES256, PS256 or EdDSA). A token signed with a shared secret is refused.</li>
+<li>Lokra fetches the keys over HTTPS from <code>&lt;issuer&gt;/.well-known/openid-configuration</code>, so the gate needs outbound access to your provider. Set <code>jwks_url</code> if your provider publishes its keys somewhere else.</li>
+</ul>
+<p>A few providers need one setting first:</p>
+<ul>
+<li><strong>Auth0</strong> issues an access token Lokra can read only when your app requests an API audience. Add the account to the token with an Action, as a namespaced claim.</li>
+<li><strong>Supabase Auth</strong> projects need asymmetric JWT signing keys, not the legacy shared secret. The issuer is <code>https://&lt;project&gt;.supabase.co/auth/v1</code>, and the account usually sits in <code>app_metadata</code>.</li>
+</ul>
+<p>To accept tokens from more than one provider, for example customers on Clerk and staff on Okta, make <code>identity</code> a list.</p>
+<h3 id="your-app-has-its-own-login">Your app has its own login<a class="anchor" href="#your-app-has-its-own-login" title="Permanent link">#</a></h3>
+<p>Your app signs short-lived tokens itself, with a key Lokra gives it. First list the app in the policy, with the agents it may mint tokens for:</p>
+<div class="hl" data-lang="yaml"><div class="code-head"><span>policies.yaml</span></div><pre><span></span><code><span class="t-nt">issuers</span><span class="t-p">:</span>
+<span class="t-w">  </span><span class="t-nt">webapp</span><span class="t-p">:</span>
+<span class="t-w">    </span><span class="t-nt">agents</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p t-p-Indicator">[</span><span class="t-nv">support-bot</span><span class="t-p t-p-Indicator">]</span>
+</code></pre></div>
+
+<p>Then create its key and store it in your app's secrets:</p>
+<div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>lokra<span class="t-w"> </span>issuer-key<span class="t-w"> </span>webapp
+</code></pre></div>
+
+<p>Lokra keeps the key in <code>.lokra/issuers.json</code>. <code>lokra issuer-key webapp --rotate</code> replaces it, and every token signed with the old key stops working.</p>
+<p>Your app mints a standard JWT for each customer session, signed with HS256, with <code>kid</code> set to the issuer's name. It must carry <code>agent</code> and <code>exp</code>, and the account under <code>rows</code>, or under the claim you set with <code>claim:</code>. It can last at most 8 hours. With PyJWT:</p>
+<div class="hl" data-lang="python"><div class="code-head"><span>PYTHON</span></div><pre><span></span><code><span class="t-kn">import</span><span class="t-w"> </span><span class="t-nn">os</span>
+<span class="t-kn">import</span><span class="t-w"> </span><span class="t-nn">time</span>
+
+<span class="t-kn">import</span><span class="t-w"> </span><span class="t-nn">jwt</span>
+
+<span class="t-n">token</span> <span class="t-o">=</span> <span class="t-n">jwt</span><span class="t-o">.</span><span class="t-n">encode</span><span class="t-p">(</span>
+    <span class="t-p">{</span><span class="t-s2">"agent"</span><span class="t-p">:</span> <span class="t-s2">"support-bot"</span><span class="t-p">,</span> <span class="t-s2">"sub"</span><span class="t-p">:</span> <span class="t-n">user</span><span class="t-o">.</span><span class="t-n">email</span><span class="t-p">,</span> <span class="t-s2">"rows"</span><span class="t-p">:</span> <span class="t-p">[</span><span class="t-n">account</span><span class="t-o">.</span><span class="t-n">id</span><span class="t-p">],</span> <span class="t-s2">"exp"</span><span class="t-p">:</span> <span class="t-nb">int</span><span class="t-p">(</span><span class="t-n">time</span><span class="t-o">.</span><span class="t-n">time</span><span class="t-p">())</span> <span class="t-o">+</span> <span class="t-mi">900</span><span class="t-p">},</span>
+    <span class="t-n">os</span><span class="t-o">.</span><span class="t-n">environ</span><span class="t-p">[</span><span class="t-s2">"LOKRA_ISSUER_KEY"</span><span class="t-p">],</span> <span class="t-n">algorithm</span><span class="t-o">=</span><span class="t-s2">"HS256"</span><span class="t-p">,</span> <span class="t-n">headers</span><span class="t-o">=</span><span class="t-p">{</span><span class="t-s2">"kid"</span><span class="t-p">:</span> <span class="t-s2">"webapp"</span><span class="t-p">})</span>
+</code></pre></div>
+
+<p>With jose in Node:</p>
+<div class="hl" data-lang="js"><div class="code-head"><span>JS</span></div><pre><span></span><code><span class="t-k">import</span><span class="t-w"> </span><span class="t-p">{</span><span class="t-w"> </span><span class="t-nx">SignJWT</span><span class="t-w"> </span><span class="t-p">}</span><span class="t-w"> </span><span class="t-kr">from</span><span class="t-w"> </span><span class="t-s2">"jose"</span><span class="t-p">;</span>
+
+<span class="t-kd">const</span><span class="t-w"> </span><span class="t-nx">token</span><span class="t-w"> </span><span class="t-o">=</span><span class="t-w"> </span><span class="t-k">await</span><span class="t-w"> </span><span class="t-ow">new</span><span class="t-w"> </span><span class="t-nx">SignJWT</span><span class="t-p">({</span><span class="t-w"> </span><span class="t-nx">agent</span><span class="t-o">:</span><span class="t-w"> </span><span class="t-s2">"support-bot"</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-nx">rows</span><span class="t-o">:</span><span class="t-w"> </span><span class="t-p">[</span><span class="t-nx">account</span><span class="t-p">.</span><span class="t-nx">id</span><span class="t-p">]</span><span class="t-w"> </span><span class="t-p">})</span>
+<span class="t-w">  </span><span class="t-p">.</span><span class="t-nx">setProtectedHeader</span><span class="t-p">({</span><span class="t-w"> </span><span class="t-nx">alg</span><span class="t-o">:</span><span class="t-w"> </span><span class="t-s2">"HS256"</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-nx">kid</span><span class="t-o">:</span><span class="t-w"> </span><span class="t-s2">"webapp"</span><span class="t-w"> </span><span class="t-p">})</span>
+<span class="t-w">  </span><span class="t-p">.</span><span class="t-nx">setSubject</span><span class="t-p">(</span><span class="t-nx">user</span><span class="t-p">.</span><span class="t-nx">email</span><span class="t-p">)</span>
+<span class="t-w">  </span><span class="t-p">.</span><span class="t-nx">setExpirationTime</span><span class="t-p">(</span><span class="t-s2">"15m"</span><span class="t-p">)</span>
+<span class="t-w">  </span><span class="t-p">.</span><span class="t-nx">sign</span><span class="t-p">(</span><span class="t-ow">new</span><span class="t-w"> </span><span class="t-nx">TextEncoder</span><span class="t-p">().</span><span class="t-nx">encode</span><span class="t-p">(</span><span class="t-nx">process</span><span class="t-p">.</span><span class="t-nx">env</span><span class="t-p">.</span><span class="t-nx">LOKRA_ISSUER_KEY</span><span class="t-p">));</span>
+</code></pre></div>
+
+<p>This token is the agent's token, so it goes in the <code>Authorization</code> header and no <code>X-Lokra-User</code> is needed. The key can mint tokens only for the agents its issuer lists. It is not the gate's signing key.</p>
+<h3 id="testing-and-desktop-clients">Testing, and desktop clients<a class="anchor" href="#testing-and-desktop-clients" title="Permanent link">#</a></h3>
+<p>A Lokra token can name the account itself:</p>
+<div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>lokra<span class="t-w"> </span>mint-token<span class="t-w"> </span>support-bot<span class="t-w"> </span>--rows<span class="t-w"> </span><span class="t-m">42</span>
+</code></pre></div>
+
+<p><code>lokra try support-bot "SELECT …" --rows 42</code> runs a query as account 42 from the terminal. To give a desktop client such as Claude Desktop or Cursor one account's view, pass it to <code>lokra connect</code>:</p>
+<div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>lokra<span class="t-w"> </span>connect<span class="t-w"> </span>support-bot<span class="t-w"> </span>--client<span class="t-w"> </span>claude-desktop<span class="t-w"> </span>--rows<span class="t-w"> </span><span class="t-m">42</span>
+</code></pre></div>
+
+<h2 id="3-call-lokra-from-your-agent">3. Call Lokra from your agent<a class="anchor" href="#3-call-lokra-from-your-agent" title="Permanent link">#</a></h2>
+<p>Serve Lokra over HTTP, as in <a href="/docs/production#serve-over-http">run in production</a>, and have your agent's backend send both tokens with every request. With the MCP Python SDK:</p>
+<div class="hl" data-lang="python"><div class="code-head"><span>PYTHON</span></div><pre><span></span><code><span class="t-kn">from</span><span class="t-w"> </span><span class="t-nn">mcp</span><span class="t-w"> </span><span class="t-kn">import</span> <span class="t-n">ClientSession</span>
+<span class="t-kn">from</span><span class="t-w"> </span><span class="t-nn">mcp.client.streamable_http</span><span class="t-w"> </span><span class="t-kn">import</span> <span class="t-n">create_mcp_http_client</span><span class="t-p">,</span> <span class="t-n">streamable_http_client</span>
+
+<span class="t-n">LOKRA_URL</span> <span class="t-o">=</span> <span class="t-s2">"https://lokra.internal.example.com/mcp"</span>
+
+
+<span class="t-k">async</span> <span class="t-k">def</span><span class="t-w"> </span><span class="t-nf">ask_lokra</span><span class="t-p">(</span><span class="t-n">sql</span><span class="t-p">:</span> <span class="t-nb">str</span><span class="t-p">,</span> <span class="t-n">agent_token</span><span class="t-p">:</span> <span class="t-nb">str</span><span class="t-p">,</span> <span class="t-n">login_token</span><span class="t-p">:</span> <span class="t-nb">str</span><span class="t-p">):</span>
+    <span class="t-n">headers</span> <span class="t-o">=</span> <span class="t-p">{</span><span class="t-s2">"Authorization"</span><span class="t-p">:</span> <span class="t-sa">f</span><span class="t-s2">"Bearer </span><span class="t-si">{</span><span class="t-n">agent_token</span><span class="t-si">}</span><span class="t-s2">"</span><span class="t-p">,</span> <span class="t-s2">"X-Lokra-User"</span><span class="t-p">:</span> <span class="t-n">login_token</span><span class="t-p">}</span>
+    <span class="t-k">async</span> <span class="t-k">with</span> <span class="t-n">create_mcp_http_client</span><span class="t-p">(</span><span class="t-n">headers</span><span class="t-o">=</span><span class="t-n">headers</span><span class="t-p">)</span> <span class="t-k">as</span> <span class="t-n">http</span><span class="t-p">:</span>
+        <span class="t-k">async</span> <span class="t-k">with</span> <span class="t-n">streamable_http_client</span><span class="t-p">(</span><span class="t-n">LOKRA_URL</span><span class="t-p">,</span> <span class="t-n">http_client</span><span class="t-o">=</span><span class="t-n">http</span><span class="t-p">)</span> <span class="t-k">as</span> <span class="t-p">(</span><span class="t-n">read</span><span class="t-p">,</span> <span class="t-n">write</span><span class="t-p">):</span>
+            <span class="t-k">async</span> <span class="t-k">with</span> <span class="t-n">ClientSession</span><span class="t-p">(</span><span class="t-n">read</span><span class="t-p">,</span> <span class="t-n">write</span><span class="t-p">)</span> <span class="t-k">as</span> <span class="t-n">session</span><span class="t-p">:</span>
+                <span class="t-k">await</span> <span class="t-n">session</span><span class="t-o">.</span><span class="t-n">initialize</span><span class="t-p">()</span>
+                <span class="t-k">return</span> <span class="t-k">await</span> <span class="t-n">session</span><span class="t-o">.</span><span class="t-n">call_tool</span><span class="t-p">(</span><span class="t-s2">"query"</span><span class="t-p">,</span> <span class="t-p">{</span><span class="t-s2">"sql"</span><span class="t-p">:</span> <span class="t-n">sql</span><span class="t-p">})</span>
+</code></pre></div>
+
+<p><code>agent_token</code> comes from <code>lokra mint-token support-bot</code>. Mint it for the backend and renew it before it expires. <code>login_token</code> is the signed-in user's token, which your backend already has from the request.</p>
+<p>If your agent's MCP client can send only one token, such as the Anthropic API's MCP connector with its <code>authorization_token</code>, use <a href="#your-app-has-its-own-login">a token your app signs</a>: it names both the agent and the account.</p>
+<h2 id="what-is-recorded">What is recorded<a class="anchor" href="#what-is-recorded" title="Permanent link">#</a></h2>
+<ul>
+<li>Every ledger entry for the request carries <code>rows</code>, the account it was locked to, and <code>on_behalf_of</code>, the user.</li>
+<li><code>whoami</code> tells the agent which rows it can see, and <code>list_tables</code> says so in its note.</li>
+<li>A proposed write keeps its account. Approvers see <code>only rows where account_id 42</code> in the terminal, Slack and the dashboard. It runs for that account, and requests for any other account cannot see it or run it.</li>
+</ul>
+<h2 id="errors">Errors<a class="anchor" href="#errors" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>support-bot only sees the rows each request names, and this request names none</code></td>
+<td>No login token, and the agent's token has no <code>rows</code>.</td>
+</tr>
+<tr>
+<td><code>the login token has no org_id claim, which support-bot locks rows by</code></td>
+<td>The provider's token lacks the claim named in <code>claim:</code>.</td>
+</tr>
+<tr>
+<td><code>the login token comes from 'https://…', which the policy does not trust</code></td>
+<td>The token's <code>iss</code> matches no <code>identity</code> entry. Check the trailing slash.</td>
+</tr>
+<tr>
+<td><code>the login token is not valid: Audience doesn't match</code></td>
+<td><code>audience</code> is set, and the token's <code>aud</code> does not include it.</td>
+</tr>
+<tr>
+<td><code>the agent's token and the login token name different rows</code></td>
+<td>Both name an account, and they disagree.</td>
+</tr>
+<tr>
+<td><code>the token names issuer 'webapp', which this gate does not know</code></td>
+<td>The issuer is not under <code>issuers</code>, or <code>lokra issuer-key webapp</code> has not been run on this gate.</td>
+</tr>
+<tr>
+<td><code>issuer webapp may not mint tokens for ops-bot</code></td>
+<td>The issuer's <code>agents</code> does not list that agent.</td>
+</tr>
+<tr>
+<td><code>the token from webapp lasts longer than 8 hours</code></td>
+<td>The app's token has an <code>exp</code> too far ahead.</td>
+</tr>
+<tr>
+<td><code>database refused the query: Lokra: the row scope of this request is not valid</code></td>
+<td>The scope did not come from this gate. Run <code>lokra provision</code> again if the gate's <code>.lokra</code> folder was replaced.</td>
+</tr>
+</tbody>
+</table>
+    </div>
+    <nav class="docs-pager" aria-label="Pages"><a class="prev" href="/docs/connect-clients"><span>Previous</span>Connect AI clients</a><a class="next" href="/docs/production"><span>Next</span>Run in production</a></nav>
+    <p class="docs-edit"><a href="https://github.com/lokrahq/lokra/edit/main/site/docs/customer-agents.md">Edit this page on GitHub</a></p>
+  </main>
+  <aside class="docs-toc"><p>On this page</p><ul><li><a href="#how-it-works">How it works</a></li><li><a href="#1-lock-rows-per-request">1. Lock rows per request</a></li><li><a href="#2-say-who-the-customer-is">2. Say who the customer is</a></li><li><a href="#3-call-lokra-from-your-agent">3. Call Lokra from your agent</a></li><li><a href="#what-is-recorded">What is recorded</a></li><li><a href="#errors">Errors</a></li></ul></aside>
+</div>
+<footer>
+  <div class="wrap">
+    <span>© 2026 Lokra</span>
+    <nav>
+      <a href="/docs/">Docs</a>
+      <a href="https://github.com/lokrahq/lokra">GitHub</a>
+      <a href="https://github.com/lokrahq/lokra/blob/main/SECURITY.md">Security</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/llm-context">LLM context</a>
+      <a href="mailto:hello@lokra.dev">Contact</a>
+    </nav>
+  </div>
+</footer>
+<script src="/docs/docs.js?v=cd7d792dd7" defer></script>
+</body>
+</html>

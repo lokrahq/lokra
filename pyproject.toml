@@ -1,6 +1,6 @@
 [project]
 name = "lokra"
-version = "0.8.3"
+version = "0.8.4"
 description = "Policy proxy between AI agents and databases: per-agent roles, masking, write approval, signed audit ledger."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -11,6 +11,8 @@ dependencies = [
   "psycopg[binary]>=3.2",
   "pyyaml>=6",
   "sqlglot>=30",
+  "truststore>=0.10",
+  "pyjwt[crypto]>=2.10",
 ]
 
 [project.optional-dependencies]

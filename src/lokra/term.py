@@ -5,6 +5,7 @@ from __future__ import annotations
 import itertools
 import os
 import re
+import shutil
 import sys
 import threading
 import time
@@ -110,10 +111,14 @@ class Style:
             yield
             return
         stop = threading.Event()
+        label = f"{text}…"
+        room = shutil.get_terminal_size().columns - len(indent) - 3
+        if len(label) > room:
+            label = label[:max(room - 1, 0)].rstrip() + "…"
 
         def spin():
             for frame in itertools.cycle(SPINNER):
-                self._write(f"\r{indent}{self.yellow(frame)} {text}…")
+                self._write(f"\r{indent}{self.yellow(frame)} {label}")
                 if stop.wait(0.08):
                     break
             self._write("\r\033[2K")

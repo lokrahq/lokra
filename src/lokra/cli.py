@@ -8,6 +8,7 @@ import sys
 import time
 
 from . import __version__, tokens
+from .changes import preview_lines
 from .config import ConfigError, lab_admin_dsn, load_config
 from .connect import CLIENTS
 from .gateway import Gateway, GatewayError, decide, list_pending
@@ -70,16 +71,34 @@ def cmd_provision(args):
     print(f"secrets saved to {cfg.secrets_path}")
 
 
+def _rows(cfg, agent_name: str, values: list[str] | None) -> list[str] | None:
+    agent = cfg.agent(agent_name)
+    if values and not (agent.rows and agent.rows.per_request):
+        raise ConfigError(f"--rows is for agents whose rows have per_request: true; {agent_name}'s rows "
+                          f"are set in the policy")
+    return values or None
+
+
 def cmd_mint(args):
     cfg = _cfg(args)
-    cfg.agent(args.agent)
+    rows = _rows(cfg, args.agent, args.rows)
     print(tokens.mint(cfg.signing_key(), args.agent, args.on_behalf_of or getpass.getuser(),
-                      args.ttl, purpose=args.purpose))
+                      args.ttl, purpose=args.purpose, rows=rows))
+
+
+def cmd_issuer_key(args):
+    from .identity import issuer_key
+    cfg = _cfg(args)
+    if args.issuer not in cfg.issuers:
+        raise ConfigError(f"issuer {args.issuer} is not in the policy; add it first, e.g. "
+                          f"issuers: {{{args.issuer}: {{agents: [{next(iter(cfg.agents), 'support-bot')}]}}}}")
+    print(issuer_key(cfg, args.issuer, rotate=args.rotate))
 
 
 def cmd_try(args):
     cfg = _cfg(args)
-    token = tokens.mint(cfg.signing_key(), args.agent, getpass.getuser(), 300, purpose=args.purpose)
+    token = tokens.mint(cfg.signing_key(), args.agent, getpass.getuser(), 300, purpose=args.purpose,
+                        rows=_rows(cfg, args.agent, args.rows))
     gw = Gateway(cfg, token)
     try:
         if args.write:
@@ -106,10 +125,17 @@ def cmd_pending(args):
             print(f"    needs two people" + (f"; approved by {', '.join(done)}" if done else ""))
         if r.get("approved_by"):
             print(f"    approved by: {r['approved_by']}")
+        if r.get("scope"):
+            print(f"    only rows where {r['scope']}")
         print(f"    reason: {r['reason']}")
         print(f"    sql:    {r['sql']}")
+        for line in preview_lines(r.get("preview")):
+            print(f"      {line}")
         for w in r.get("warnings", []):
             print(f"    WARNING: {w}")
+        if r["status"] == "executed" and r.get("undo_until", 0) > time.time():
+            print(f"    can be undone until {time.strftime('%d %b %H:%M', time.localtime(r['undo_until']))}: "
+                  f"lokra undo {r['id']}")
 
 
 def _decide(args, approve: bool):
@@ -118,7 +144,14 @@ def _decide(args, approve: bool):
     from .gateway import _load_pending
     r = _load_pending(cfg, args.write_id)
     print(f"agent:  {r['agent']} (for {r.get('on_behalf_of')})\nreason: {r['reason']}\nsql:    {r['sql']}\n"
-          f"would affect {r['would_affect_rows']} row(s)")
+          f"would affect {r['would_affect_rows']} row(s)" + (f", only where {r['scope']}" if r.get("scope") else ""))
+    lines = preview_lines(r.get("preview"))
+    if lines:
+        print("changes:")
+    for line in lines:
+        print(f"  {line}")
+    if r.get("preview_note"):
+        print(r["preview_note"])
     for w in r.get("warnings", []):
         print(f"WARNING: {w}")
     if approve and not args.yes:
@@ -130,6 +163,25 @@ def _decide(args, approve: bool):
         print(f"approved by {by}; it needs one more person to approve")
     else:
         print(("approved" if approve else "denied") + f" by {by}")
+
+
+def cmd_undo(args):
+    from .gateway import _load_pending, undo_write
+    cfg = _cfg(args)
+    r = _load_pending(cfg, args.write_id)
+    print(f"agent:  {r['agent']} (for {r.get('on_behalf_of')})\nsql:    {r['sql']}\n"
+          f"changed {r.get('affected_rows', '?')} row(s)" + (f", only where {r['scope']}" if r.get("scope") else ""))
+    if r.get("undo_note"):
+        print(r["undo_note"])
+    if not args.yes and input("undo it, putting those rows back as they were? [y/N] ").strip().lower() != "y":
+        print("not undone")
+        return 1
+    try:
+        undo_write(cfg, args.write_id, _need_dsn(cfg, args.admin_dsn), args.by or getpass.getuser())
+    except GatewayError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    print(f"undone: {r.get('affected_rows', '?')} row(s) put back as they were")
 
 
 def cmd_evidence(args):
@@ -208,10 +260,9 @@ def cmd_serve(args):
         return
     if args.dev_agent and not os.environ.get("LOKRA_TOKEN"):
         cfg = _cfg(args)
-        cfg.agent(args.dev_agent)
         os.environ["LOKRA_TOKEN"] = tokens.mint(cfg.signing_key(), args.dev_agent,
                                               args.on_behalf_of or getpass.getuser(), 8 * 3600,
-                                              purpose=args.purpose)
+                                              purpose=args.purpose, rows=_rows(cfg, args.dev_agent, args.rows))
         print(f"lokra: dev mode, issued an 8h token for {args.dev_agent}", file=sys.stderr)
     from .server import main
     main()
@@ -281,9 +332,13 @@ def cmd_connect(args):
     if args.purpose and agent.purposes and args.purpose not in agent.purposes:
         raise ConfigError(f"purpose '{args.purpose}' is not permitted for {agent.name} "
                           f"(allowed: {', '.join(agent.purposes)})")
+    rows = _rows(cfg, agent.name, args.rows)
+    if agent.rows and agent.rows.per_request and not rows:
+        raise ConfigError(f"{agent.name} only sees the rows each request names; pass --rows with the "
+                          f"{agent.rows.column} this client should see")
     target = connect.client(args.client)
     name = args.name or f"lokra-{agent.name}"
-    server = connect.entry(cfg, agent, args.purpose, typed=target.typed)
+    server = connect.entry(cfg, agent, args.purpose, typed=target.typed, rows=rows)
     if args.print:
         print(json.dumps({target.key: {name: server}}, indent=2))
         return 0
@@ -342,7 +397,15 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--on-behalf-of", help="the human launching the agent (default: your username)")
     s.add_argument("--ttl", type=int, default=3600, help="seconds, max 8 hours")
     s.add_argument("--purpose", help="declared purpose-of-use, recorded on every request")
+    s.add_argument("--rows", action="append", metavar="VALUE",
+                   help="for an agent with per_request rows: a value of its lock column this token may see "
+                        "(repeat for several)")
     s.set_defaults(fn=cmd_mint)
+
+    s = sub.add_parser("issuer-key", help="show the key an app signs its own agent tokens with")
+    s.add_argument("issuer", help="an issuer from the policy's issuers section")
+    s.add_argument("--rotate", action="store_true", help="replace the key; tokens signed with the old one stop working")
+    s.set_defaults(fn=cmd_issuer_key)
 
     s = sub.add_parser("try", help="run SQL as an agent from the terminal")
     s.add_argument("agent")
@@ -350,6 +413,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--write", action="store_true", help="propose a write instead of a read")
     s.add_argument("--reason")
     s.add_argument("--purpose", help="declared purpose-of-use for this request")
+    s.add_argument("--rows", action="append", metavar="VALUE",
+                   help="for an agent with per_request rows: a value of its lock column to run as")
     s.set_defaults(fn=cmd_try)
 
     s = sub.add_parser("pending", help="list writes waiting for approval")
@@ -363,6 +428,13 @@ def build_parser() -> argparse.ArgumentParser:
         if approve:
             s.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
         s.set_defaults(fn=lambda a, approve=approve: _decide(a, approve))
+
+    s = sub.add_parser("undo", help="put back the rows an executed write changed")
+    s.add_argument("write_id")
+    s.add_argument("--admin-dsn", help="admin connection string (default: $LOKRA_ADMIN_DSN)")
+    s.add_argument("--by", help="your name for the audit log")
+    s.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
+    s.set_defaults(fn=cmd_undo)
 
     s = sub.add_parser("verify-ledger", help="check the audit ledger has not been tampered with")
     s.set_defaults(fn=cmd_verify)
@@ -399,6 +471,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="where to add it (default: claude-code, which writes .mcp.json in this folder)")
     s.add_argument("--name", help="server name in the client (default: lokra-<agent>)")
     s.add_argument("--purpose", help="declared purpose-of-use for the agent's session token")
+    s.add_argument("--rows", action="append", metavar="VALUE",
+                   help="for an agent with per_request rows: the value of its lock column this client sees")
     s.add_argument("--print", action="store_true", help="print the config entry instead of writing it")
     s.add_argument("--no-check", action="store_true", help="skip logging in as the agent to test it")
     s.add_argument("--force", action="store_true", help="replace a server of the same name that is not Lokra")
@@ -439,6 +513,8 @@ def build_parser() -> argparse.ArgumentParser:
                                        "if LOKRA_TOKEN is not set")
     s.add_argument("--on-behalf-of", help="human recorded in the audit log (default: your username)")
     s.add_argument("--purpose", help="declared purpose-of-use for the --dev-agent token")
+    s.add_argument("--rows", action="append", metavar="VALUE",
+                   help="for a --dev-agent with per_request rows: the value of its lock column to serve")
     s.set_defaults(fn=cmd_serve)
     return p
 

@@ -137,3 +137,23 @@ def test_check_needs_a_provisioned_agent(project, capsys):
     assert main(["--config", conf, "connect"]) == 1
     assert "not provisioned yet" in capsys.readouterr().err
     assert not (project / "work/.mcp.json").exists()
+
+
+def test_per_request_agent_needs_rows_to_connect(project, capsys):
+    conf = _policy(project, """
+agents:
+  portal:
+    rows: {column: account_id, per_request: true}
+    read: {orders: "*"}
+""")
+    assert _connect(conf) == 1
+    assert "pass --rows" in capsys.readouterr().err
+    assert _connect(conf, "--rows", "42") == 0
+    args = json.loads((project / "work/.mcp.json").read_text())["mcpServers"]["lokra-portal"]["args"]
+    assert args[-2:] == ["--rows", "42"]
+
+
+def test_rows_flag_is_refused_for_a_fixed_lock(project, capsys):
+    conf = _policy(project)
+    assert _connect(conf, "--rows", "42") == 1
+    assert "per_request" in capsys.readouterr().err

@@ -7,10 +7,11 @@ Agents never change data in one step. Every `INSERT`, `UPDATE` and `DELETE` is p
 ## How a write flows
 
 1. **Propose.** The agent calls `propose_write` with one statement and a reason. Lokra accepts a single `INSERT`, `UPDATE` or `DELETE` and refuses anything else.
-2. **Dry run.** Lokra runs the statement as the agent's own role inside a transaction, records how many rows it changed, and rolls it back. Grants and [row locks](/docs/row-locks) apply, so if Postgres refuses the statement, nothing is proposed.
+2. **Dry run.** Lokra runs the statement as the agent's own role inside a transaction, records how many rows it changed and what they looked like before and after, and rolls it back. Grants and [row locks](/docs/row-locks) apply, so if Postgres refuses the statement, nothing is proposed.
 3. **Wait.** Lokra stores the write under an ID such as `w_377e8285`. It waits for a person, unless an [approval rule](#approval-rules) approves it straight away.
 4. **Decide.** Someone approves or denies it in the terminal, the dashboard, Slack or Lokra Cloud.
 5. **Execute.** The agent calls `execute_write` with the ID. Lokra runs the statement again as the agent and commits it, unless it would now change more rows than were approved.
+6. **Undo, if needed.** For 7 days, a person can put back the rows the write changed. See [undo a write](#undo-a-write).
 
 The agent can call `write_status` at any time to see where a write is. This is what `propose_write` returns for a delete that needs two people:
 
@@ -34,6 +35,7 @@ A write is always in one of these states:
 | `denied` | Someone denied it. It can never run. |
 | `executed` | It ran and was committed. `affected_rows` says how many rows it changed. |
 | `failed` | It was rolled back because it would have changed more rows than were approved, or the database refused it. |
+| `undone` | It ran, and then a person [undid it](#undo-a-write), putting its rows back as they were. |
 | `expired` | The approval ran out before the agent executed it. |
 
 ### What the dry run tells you
@@ -41,6 +43,31 @@ A write is always in one of these states:
 `would_affect_rows` is the number of rows Postgres reports the statement changed during the dry run. That is the number people approve, and the number the final check holds the write to.
 
 The dry run really executes the statement, then rolls it back. Triggers fire and their changes are rolled back too. Sequence values are not: Postgres never rolls back a sequence, so an insert's dry run uses up an identity or serial value, and the real insert gets the next one.
+
+### The rows it changes
+
+Approvers see the rows a write changes, not only its SQL. For an `UPDATE`, each row shows its key and every column that changes, before and after. For an `INSERT`, the new rows. For a `DELETE`, the rows it removes. Values are [masked](/docs/masking) exactly as in query results, so an approver sees `[REDACTED]` where the agent would:
+
+```text
+id 41: status booked → cancelled
+id 57: status booked → cancelled
+… and 1 more row
+```
+
+The first 5 rows are shown, with a count of the rest. Lokra reads them as the agent, by adding a `RETURNING` clause to the statement during the dry run, and a `SELECT … FOR UPDATE` before an `UPDATE`. The write itself is unchanged: if reading the rows fails for any reason, the statement runs exactly as written. The preview shows the rows as the agent sees them, so a row lock limits it too.
+
+Some writes have no preview, and the approver is told why instead:
+
+| Note | When |
+|---|---|
+| `the table has no primary key` | Lokra matches rows before and after by their primary key. |
+| `this agent cannot read status, which it changes` | The agent may update a column its policy does not let it read. |
+| `this agent cannot read the table's primary key` | Its `read` grant leaves out the key columns. |
+| `it changes more than 1000 rows` | Too many rows to show and keep. |
+| `it copies or computes from the masked column medicare_number, so its rows are not shown` | The new values would show a masked value under another column. Choosing rows by a masked column in `WHERE`, or writing to one, still gets a preview. |
+| `it updates from other tables` | An `UPDATE … FROM`. |
+| `it has ON CONFLICT, so it may change rows that already exist` | An `INSERT … ON CONFLICT`. |
+| `it contains SQL comments`, `it has its own RETURNING clause` | Lokra will not add to a statement like this. |
 
 ### Warnings
 
@@ -70,6 +97,7 @@ w_377e8285  [pending]  agent=ops-bot  for=dana  rows=1  12s ago
     needs two people
     reason: duplicate order
     sql:    DELETE FROM orders WHERE id = 4
+      remove: id 4, account_id 42, status pending, total 120.00
 ```
 
 Add `--all` to include writes that were already decided. Approve one:
@@ -83,6 +111,8 @@ agent:  ops-bot (for dana)
 reason: duplicate order
 sql:    DELETE FROM orders WHERE id = 4
 would affect 1 row(s)
+changes:
+  remove: id 4, account_id 42, status pending, total 120.00
 approve? [y/N] y
 approved by alice; it needs one more person to approve
 ```
@@ -101,11 +131,11 @@ Both record your operating system user name unless you pass `--by`.
 lokra dashboard
 ```
 
-This serves a local page at `http://127.0.0.1:8900` (`--port` changes it) with an approvals queue. Each write shows its agent, the person it acts for, the reason, the masked SQL, the dry-run row count and any warnings, with Approve and Deny buttons. Decisions are recorded as your user name followed by `(dashboard)`.
+This serves a local page at `http://127.0.0.1:8900` (`--port` changes it) with an approvals queue. Each write shows its agent, the person it acts for, the reason, the masked SQL, a table of the rows it changes, the dry-run row count and any warnings, with Approve and Deny buttons. Decisions are recorded as your user name followed by `(dashboard)`. Recently executed writes have an Undo button when the dashboard was started with `--admin-dsn`.
 
 ### In Slack
 
-`lokra slack` posts each pending write to a channel with Approve, Deny and Pause buttons. Only the Slack members listed in the policy's `slack.approvers` can decide, and decisions are recorded as their Slack name followed by `(slack)`. Writes approved by policy never wait, so they are not posted. [Approve in Slack](/docs/slack) covers setup.
+`lokra slack` posts each pending write to a channel, with the rows it changes and Approve, Deny and Pause buttons. Only the Slack members listed in the policy's `slack.approvers` can decide, and decisions are recorded as their Slack name followed by `(slack)`. Writes approved by policy never wait, so they are not posted. [Approve in Slack](/docs/slack) covers setup.
 
 ### In Lokra Cloud
 
@@ -174,6 +204,31 @@ it would now change 3 rows, more than the 2 that were approved, so nothing was c
 ```
 
 This catches data that changed between the dry run and the execute. For example, an `UPDATE orders SET status = 'shipped' WHERE status = 'pending'` approved for 2 rows is rolled back if a third pending order arrives in the meantime. The check compares counts, not which rows, so a statement that matches the same number of different rows still runs. Write precise `WHERE` clauses, such as a list of IDs, when it matters which rows change.
+
+## Undo a write
+
+When a write runs, Lokra keeps the rows it changed, as they were before and after, so a person can put them back:
+
+```bash
+lokra undo w_377e8285 --admin-dsn "postgresql://…"
+```
+
+```text
+agent:  ops-bot (for dana)
+sql:    UPDATE orders SET status = 'cancelled' WHERE id IN (41, 57, 63)
+changed 3 row(s)
+undo it, putting those rows back as they were? [y/N] y
+undone: 3 row(s) put back as they were
+```
+
+`lokra pending --all` shows `can be undone until …` on each write that still can be, and the dashboard has an Undo button on it.
+
+- An `UPDATE` is undone by setting the changed columns back, an `INSERT` by removing the rows it added, and a `DELETE` by putting the deleted rows back with their own keys.
+- Undo runs as the admin login you give it, in one transaction, because the agent's role may not hold the opposite grant. An agent allowed to insert may not be allowed to delete.
+- Undo changes nothing if any row has changed again since the write ran, or if a deleted row's key is in use again. It says which rows got in the way, so you can decide what to do.
+- A write can be undone once, for 7 days after it ran. Its status becomes `undone`, and the ledger records `write_undone`, or `undo_refused` with the reason.
+
+What it does not reach: changes made by triggers, rows removed by `ON DELETE CASCADE`, and sequence values. A write with no [row preview](#the-rows-it-changes) cannot be undone either, for the same reasons, and `lokra pending` says why. To keep what undo needs, Lokra stores the rows unmasked in `.lokra/undo`, readable only by the user that runs Lokra, and deletes them after 7 days or once the write is undone.
 
 ## Approval expiry
 

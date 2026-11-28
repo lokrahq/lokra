@@ -19,6 +19,7 @@ from .dashboard import write_view
 from .gateway import GatewayError, decide, list_pending
 from .ledger import Ledger
 from .masking import Masker
+from .net import tls_context
 
 MAX_EVENTS = 500
 MAX_WRITES = 200
@@ -40,7 +41,7 @@ def http_post(url: str, token: str, payload: dict, timeout: float = 15) -> dict:
                                  headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}",
                                           "User-Agent": f"lokra/{__version__}"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as res:
+        with urllib.request.urlopen(req, timeout=timeout, context=tls_context()) as res:
             return json.loads(res.read())
     except urllib.error.HTTPError as e:
         try:
