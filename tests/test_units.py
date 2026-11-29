@@ -9,24 +9,24 @@ from lokra.ledger import Ledger
 from lokra.masking import Masker, luhn_valid, medicare_valid
 
 REJECT_READ = [
-    "SELECT 1; DROP TABLE patients",
-    "COMMIT; DROP TABLE patients",
-    "WITH d AS (DELETE FROM appointments RETURNING *) SELECT count(*) FROM d",
-    "SELECT * INTO stolen FROM patients",
+    "SELECT 1; DROP TABLE customers",
+    "COMMIT; DROP TABLE customers",
+    "WITH d AS (DELETE FROM orders RETURNING *) SELECT count(*) FROM d",
+    "SELECT * INTO stolen FROM customers",
     "RESET ROLE",
     "SET ROLE postgres",
-    "SELECT * FROM appointments FOR UPDATE",
-    "UPDATE appointments SET status = 'x'",
-    "COPY patients TO '/tmp/x'",
+    "SELECT * FROM orders FOR UPDATE",
+    "UPDATE orders SET status = 'x'",
+    "COPY customers TO '/tmp/x'",
     "VACUUM",
     "",
     "SELEC broken",
 ]
 ALLOW_READ = [
     "SELECT 1",
-    "SELECT * FROM patients WHERE full_name LIKE '%a%'",
-    "WITH x AS (SELECT id FROM patients) SELECT count(*) FROM x",
-    "SELECT id FROM patients UNION SELECT id FROM appointments",
+    "SELECT * FROM customers WHERE full_name LIKE '%a%'",
+    "WITH x AS (SELECT id FROM customers) SELECT count(*) FROM x",
+    "SELECT id FROM customers UNION SELECT id FROM orders",
     "SELECT 1;",
 ]
 
@@ -43,8 +43,8 @@ def test_read_allows(sql):
 
 
 def test_write_checks():
-    assert sqlcheck.check_write("UPDATE appointments SET status='x' WHERE id=1").warnings == []
-    assert sqlcheck.check_write("DELETE FROM appointments").warnings
+    assert sqlcheck.check_write("UPDATE orders SET status='x' WHERE id=1").warnings == []
+    assert sqlcheck.check_write("DELETE FROM orders").warnings
     for bad in ["DROP TABLE x", "SELECT 1", "UPDATE a SET b=1; DROP TABLE x"]:
         with pytest.raises(sqlcheck.SqlRejected):
             sqlcheck.check_write(bad)
@@ -138,11 +138,11 @@ def test_ledger_detects_forged_rehash(tmp_path):
     "SELECT pg_read_file('/etc/hostname')",
     "SELECT lo_import('/etc/passwd')",
     "SELECT set_config('role', 'postgres', false)",
-    "SELECT nextval('patients_id_seq')",
+    "SELECT nextval('customers_id_seq')",
     "SELECT dblink_exec('x')",
     "SELECT pg_sleep(30)",
     "SELECT pg_terminate_backend(1)",
-    "SELECT full_name FROM patients WHERE EXISTS (SELECT pg_read_file('/x'))",
+    "SELECT full_name FROM customers WHERE EXISTS (SELECT pg_read_file('/x'))",
 ])
 def test_read_rejects_dangerous_functions(sql):
     with pytest.raises(sqlcheck.SqlRejected, match="not allowed"):
@@ -150,9 +150,9 @@ def test_read_rejects_dangerous_functions(sql):
 
 
 @pytest.mark.parametrize("sql", [
-    "SELECT count(*) FROM patients",
-    "SELECT upper(full_name), now() FROM patients",
-    "SELECT coalesce(reason, 'none') FROM appointments",
+    "SELECT count(*) FROM customers",
+    "SELECT upper(full_name), now() FROM customers",
+    "SELECT coalesce(reason, 'none') FROM orders",
 ])
 def test_read_allows_safe_functions(sql):
     assert sqlcheck.check_read(sql).kind == "read"
@@ -160,7 +160,7 @@ def test_read_allows_safe_functions(sql):
 
 def test_write_rejects_dangerous_functions():
     with pytest.raises(sqlcheck.SqlRejected, match="not allowed"):
-        sqlcheck.check_write("UPDATE appointments SET reason = pg_read_file('/etc/hostname') WHERE id = 1")
+        sqlcheck.check_write("UPDATE orders SET reason = pg_read_file('/etc/hostname') WHERE id = 1")
 
 
 # ---- report -----------------------------------------------------------
@@ -168,7 +168,7 @@ def test_report_aggregates_and_flags():
     from lokra.report import build_report, format_text, to_dict
     entries = []
     entries += [{"event": "read", "agent": "bot", "on_behalf_of": "sam", "rows": 600,
-                 "masked": {"medicare": 30, "column:last4": 25}, "tables": ["patients"]}]
+                 "masked": {"medicare": 30, "column:last4": 25}, "tables": ["customers"]}]
     entries += [{"event": "rejected", "agent": "bot", "reason": "x"} for _ in range(4)]
     entries += [{"event": "write_proposed", "agent": "bot", "would_affect_rows": 1,
                  "warnings": ["no WHERE clause"]}]
@@ -191,7 +191,7 @@ def test_report_aggregates_and_flags():
 def test_report_quiet_when_nothing_risky():
     from lokra.report import build_report
     entries = [{"event": "read", "agent": "bot", "on_behalf_of": "sam", "rows": 3,
-                "masked": {"medicare": 1}, "tables": ["patients"]}]
+                "masked": {"medicare": 1}, "tables": ["customers"]}]
     r = build_report(entries)
     assert r["total_flags"] == 0 and r["identity_denials"] == 0
 
@@ -202,13 +202,13 @@ def test_introspect_matcher_and_build_policy():
     from lokra.config import dump_policy
     from lokra.introspect import _match, build_policy
 
-    assert _match("patient_email") == ("redact", "email")
+    assert _match("customer_email") == ("redact", "email")
     assert _match("home_phone") == ("last3", "phone")
     assert _match("date_of_birth") == ("year_only", None)
     assert _match("medicare_number") == ("last4", "medicare")
     assert _match("full_name") is None
     assert _match("cardiology_notes") is None  # short keyword 'card' must not substring-match
-    assert _match("phoneNumber") == ("last3", "phone") and _match("patientDob") == ("year_only", None)
+    assert _match("phoneNumber") == ("last3", "phone") and _match("customerDob") == ("year_only", None)
     assert _match("IHINumber") == ("last4", "ihi") and _match("userSsn") == ("last4", "us_ssn")
     assert _match("accountId") is None and _match("account_id") is None
     assert _match("accountNumber") == ("redact", None) and _match("bank_account_no") == ("redact", None)
@@ -259,8 +259,8 @@ def test_evidence_pack(tmp_path):
 
     # a policy that handles health identifiers gets the health-specific section
     (tmp_path / "health.yaml").write_text(
-        "database: {host: 127.0.0.1, port: 5432, dbname: clinic}\n"
-        "agents:\n  bot:\n    read: {patients: \"*\"}\n    max_rows: 50\n"
+        "database: {host: 127.0.0.1, port: 5432, dbname: shop}\n"
+        "agents:\n  bot:\n    read: {customers: \"*\"}\n    max_rows: 50\n"
         "masking: {columns: {medicare_number: last4}, detectors: [medicare]}\n")
     hcfg = load_config(tmp_path / "health.yaml")
     hmd = format_markdown(build(hcfg, entries, True))
@@ -334,7 +334,7 @@ def test_purpose_of_use_enforced(tmp_path):
 
     (tmp_path / "policies.yaml").write_text(
         "require_purpose: true\n"
-        "database: {host: 127.0.0.1, port: 5432, dbname: clinic}\n"
+        "database: {host: 127.0.0.1, port: 5432, dbname: shop}\n"
         "agents:\n  bot:\n    read: {orders: \"*\"}\n    purposes: [scheduling, billing]\n    max_rows: 10\n"
         "masking: {columns: {}, detectors: []}\n")
     cfg = load_config(tmp_path / "policies.yaml")

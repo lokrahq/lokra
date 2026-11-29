@@ -42,9 +42,9 @@ database:
 |---|---|---|---|
 | `host` | string | `127.0.0.1` | Host agents connect to. It must be reachable from where Lokra runs. |
 | `port` | whole number | `55432` | Port agents connect to. |
-| `dbname` | string | `clinic` | Database agents connect to. The admin connection for `provision`, `check` and `pause` must be to this same database. |
+| `dbname` | string | `shop` | Database agents connect to. The admin connection for `provision`, `check` and `pause` must be to this same database. |
 
-> **Warning:** The defaults point at Lokra's development lab (`127.0.0.1:55432/clinic`), not at a standard Postgres. Always set all three. When the policy does point at the lab, commands that need an admin connection fall back to the lab's admin login.
+> **Warning:** The defaults point at Lokra's development lab (`127.0.0.1:55432/shop`), not at a standard Postgres. Always set all three. When the policy does point at the lab, commands that need an admin connection fall back to the lab's admin login.
 
 There is no user name or password here. Agent passwords are created by `lokra provision` and stored in `.lokra/secrets.json`; the admin login is passed with `--admin-dsn` or `LOKRA_ADMIN_DSN`. TLS follows libpq's settings, such as `PGSSLMODE`. See [encrypted connections](/docs/connect-database#encrypted-connections).
 
@@ -235,7 +235,7 @@ Lokra checks the file each time a command loads it, and prints the first problem
 | `identity issuer should be the provider's https:// address, as in identity: {…}` | `identity.issuer` is missing or is not an `https://` address. |
 | `support-bot: row values must be numbers or strings` | A value in `rows.values` is `true`, `false`, a decimal or a nested list. |
 | `support-bot: rows.tables maps a table to the column that holds its scope` | `rows.tables` is a list instead of a mapping. |
-| `support-bot: clinic_ids was replaced by rows, e.g. rows: {column: clinic_id, values: [1, 2], tables: {clinics: id}}` | A policy from an early version of Lokra. Replace `clinic_ids` with the `rows` rule shown. |
+| `support-bot: clinic_ids was replaced by rows, e.g. rows: {column: account_id, values: [1, 2], tables: {accounts: id}}` | A policy from an early version of Lokra. Replace `clinic_ids` with the `rows` rule shown. |
 | `support-bot: unknown setting max_row; an agent can have description, rows, read, write, max_rows, purposes, rate_limit, approval` | A key under an agent that Lokra does not know, usually a typo. |
 | `support-bot: an agent should be a set of settings, e.g. read: {orders: '*'}` | The agent's value is a list or a string instead of a mapping. |
 | `support-bot: read orders should be "*" or a list of columns, e.g. [id, name]` | A `read` value that is a comma-separated string, an empty list or something else. Write `[id, name]`, not `"id, name"`. |

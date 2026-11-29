@@ -49,8 +49,8 @@ The dry run really executes the statement, then rolls it back. Triggers fire and
 Approvers see the rows a write changes, not only its SQL. For an `UPDATE`, each row shows its key and every column that changes, before and after. For an `INSERT`, the new rows. For a `DELETE`, the rows it removes. Values are [masked](/docs/masking) exactly as in query results, so an approver sees `[REDACTED]` where the agent would:
 
 ```text
-id 41: status booked → cancelled
-id 57: status booked → cancelled
+id 41: status placed → cancelled
+id 57: status placed → cancelled
 … and 1 more row
 ```
 
@@ -64,7 +64,7 @@ Some writes have no preview, and the approver is told why instead:
 | `this agent cannot read status, which it changes` | The agent may update a column its policy does not let it read. |
 | `this agent cannot read the table's primary key` | Its `read` grant leaves out the key columns. |
 | `it changes more than 1000 rows` | Too many rows to show and keep. |
-| `it copies or computes from the masked column medicare_number, so its rows are not shown` | The new values would show a masked value under another column. Choosing rows by a masked column in `WHERE`, or writing to one, still gets a preview. |
+| `it copies or computes from the masked column card_number, so its rows are not shown` | The new values would show a masked value under another column. Choosing rows by a masked column in `WHERE`, or writing to one, still gets a preview. |
 | `it updates from other tables` | An `UPDATE … FROM`. |
 | `it has ON CONFLICT, so it may change rows that already exist` | An `INSERT … ON CONFLICT`. |
 | `it contains SQL comments`, `it has its own RETURNING clause` | Lokra will not add to a statement like this. |

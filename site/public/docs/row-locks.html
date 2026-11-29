@@ -42,7 +42,7 @@
     <h1>Row locks</h1>
     <p class="docs-lede">Limit an agent to the rows of one account, tenant or region, or to the account each request names, enforced by Postgres row-level security on the agent&#x27;s own role.</p>
     <div class="docs-body">
-<p>A row lock limits an agent to the rows that belong to one account, tenant, clinic or region. You add a <code>rows</code> rule to the agent's policy, and <code>lokra provision</code> turns it into Postgres row-level security policies on that agent's role. The database enforces the lock on every read and write, so it holds even if a query gets past Lokra's SQL check.</p>
+<p>A row lock limits an agent to the rows that belong to one account, tenant, store or region. You add a <code>rows</code> rule to the agent's policy, and <code>lokra provision</code> turns it into Postgres row-level security policies on that agent's role. The database enforces the lock on every read and write, so it holds even if a query gets past Lokra's SQL check.</p>
 <h2 id="add-a-row-lock">Add a row lock<a class="anchor" href="#add-a-row-lock" title="Permanent link">#</a></h2>
 <div class="hl" data-lang="yaml"><div class="code-head"><span>policies.yaml</span></div><pre><span></span><code><span class="t-nt">agents</span><span class="t-p">:</span>
 <span class="t-w">  </span><span class="t-nt">support-bot</span><span class="t-p">:</span>

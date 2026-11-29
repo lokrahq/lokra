@@ -174,7 +174,7 @@ Proposes one `INSERT`, `UPDATE` or `DELETE`. Lokra runs it as the agent's role i
     "table": "orders",
     "key": ["id"],
     "columns": ["id", "status"],
-    "rows": [{"before": ["41", "booked"], "after": ["41", "cancelled"]}],
+    "rows": [{"before": ["41", "placed"], "after": ["41", "cancelled"]}],
     "total": 3
   }
 }

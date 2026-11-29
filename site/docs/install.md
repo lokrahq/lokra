@@ -112,7 +112,7 @@ docker compose up -d
 .venv/bin/python -m pytest -q
 ```
 
-`docker compose up -d` starts the lab Postgres on `127.0.0.1:55432` with fake clinic data, which the test suite uses.
+`docker compose up -d` starts the lab Postgres on `127.0.0.1:55432` with a fake online shop's data, which the test suite uses.
 
 ## Check your version
 

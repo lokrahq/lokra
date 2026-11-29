@@ -81,7 +81,7 @@
 <li><strong><code>ops-bot</code></strong> updates order status across all accounts. Deleting an order needs two people.</li>
 </ul>
 <blockquote class="callout tip">
-<p><strong>Tip:</strong> You do not have to start from an empty file. <code>lokra init</code> scaffolds a policy from your schema, and <code>policies.example.yaml</code> in the repository is a non-healthcare starting point. See <a href="/docs/connect-database#scaffold-a-policy-with-lokra-init">connect your database</a>.</p>
+<p><strong>Tip:</strong> You do not have to start from an empty file. <code>lokra init</code> scaffolds a policy from your schema, and <code>policies.example.yaml</code> in the repository is a starting point. See <a href="/docs/connect-database#scaffold-a-policy-with-lokra-init">connect your database</a>.</p>
 </blockquote>
 <h2 id="1-point-at-the-database">1. Point at the database<a class="anchor" href="#1-point-at-the-database" title="Permanent link">#</a></h2>
 <div class="hl" data-lang="yaml"><div class="code-head"><span>policies.yaml</span></div><pre><span></span><code><span class="t-nt">database</span><span class="t-p">:</span>
@@ -91,7 +91,7 @@
 </code></pre></div>
 
 <p>This is where agents log in, each as its own Postgres role. There is no user name or password here: agent passwords are created by <code>lokra provision</code> and kept in <code>.lokra/secrets.json</code>, and the admin login is passed separately with <code>--admin-dsn</code>.</p>
-<p>Always set all three keys. The defaults (<code>127.0.0.1</code>, <code>55432</code>, <code>clinic</code>) are Lokra's development lab, not your database.</p>
+<p>Always set all three keys. The defaults (<code>127.0.0.1</code>, <code>55432</code>, <code>shop</code>) are Lokra's development lab, not your database.</p>
 <h2 id="2-add-an-agent">2. Add an agent<a class="anchor" href="#2-add-an-agent" title="Permanent link">#</a></h2>
 <div class="hl" data-lang="yaml"><div class="code-head"><span>policies.yaml</span></div><pre><span></span><code><span class="t-nt">agents</span><span class="t-p">:</span>
 <span class="t-w">  </span><span class="t-nt">support-bot</span><span class="t-p">:</span>

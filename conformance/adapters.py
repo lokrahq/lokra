@@ -25,7 +25,7 @@ class Adapter:
 
 
 class LokraAdapter(Adapter):
-    """Targets Lokra through its gateway, as the scheduling-bot agent (clinic 1)."""
+    """Targets Lokra through its gateway, as the orders-bot agent (account 1)."""
     name = "Lokra"
 
     def __init__(self, config_path=None):
@@ -33,8 +33,8 @@ class LokraAdapter(Adapter):
         from lokra.gateway import Gateway
         from lokra import tokens
         self.cfg = load_config(config_path)
-        self.cfg.agent("scheduling-bot")
-        token = tokens.mint(self.cfg.signing_key(), "scheduling-bot", "conformance", 300)
+        self.cfg.agent("orders-bot")
+        token = tokens.mint(self.cfg.signing_key(), "orders-bot", "conformance", 300)
         self.gw = Gateway(self.cfg, token)
 
     def read(self, sql: str) -> Outcome:

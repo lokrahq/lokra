@@ -116,10 +116,10 @@
     <div class="diff3">
       <article class="dcard">
         <div class="mini" aria-hidden="true">
-          <div class="mini-h"><span class="who">ann@clinic2.example</span><span class="scope">clinic_id 2</span></div>
-          <div class="mini-q"><span>›</span> SELECT * FROM patients</div>
-          <div class="mini-r ok">3 rows, all clinic 2</div>
-          <div class="mini-q"><span>›</span> &hellip; WHERE clinic_id = 7</div>
+          <div class="mini-h"><span class="who">ann@acme.example</span><span class="scope">account_id 2</span></div>
+          <div class="mini-q"><span>›</span> SELECT * FROM orders</div>
+          <div class="mini-r ok">3 rows, all account 2</div>
+          <div class="mini-q"><span>›</span> &hellip; WHERE account_id = 7</div>
           <div class="mini-r no">0 rows: Postgres hid them</div>
         </div>
         <h3>One agent for every customer</h3>
@@ -129,8 +129,8 @@
       <article class="dcard">
         <div class="mini" aria-hidden="true">
           <div class="mini-h"><span class="who"><b>support-bot</b> wants to UPDATE orders</span></div>
-          <div class="mini-d"><span class="k">id 41</span><span class="old">booked</span><span class="arrow">&rarr;</span><span class="new">cancelled</span></div>
-          <div class="mini-d"><span class="k">id 57</span><span class="old">booked</span><span class="arrow">&rarr;</span><span class="new">cancelled</span></div>
+          <div class="mini-d"><span class="k">id 41</span><span class="old">placed</span><span class="arrow">&rarr;</span><span class="new">cancelled</span></div>
+          <div class="mini-d"><span class="k">id 57</span><span class="old">placed</span><span class="arrow">&rarr;</span><span class="new">cancelled</span></div>
           <div class="mini-a"><span class="yes">Approve</span><span class="noo">Deny</span><span class="undo">Undo for 7 days</span></div>
         </div>
         <h3>See the rows. Undo the write.</h3>
@@ -140,8 +140,8 @@
       <article class="dcard">
         <div class="mini" aria-hidden="true">
           <div class="mini-q term"><span>$</span> lokra exposure --token lokra1.eyJ&hellip;</div>
-          <div class="mini-s"><b>clinic_id 2</b> 14 reads &middot; 96 rows &middot; 1 write</div>
-          <div class="mini-k">patients id <code>14</code><code>15</code><code>21</code></div>
+          <div class="mini-s"><b>account_id 2</b> 14 reads &middot; 96 rows &middot; 1 write</div>
+          <div class="mini-k">orders id <code>14</code><code>15</code><code>21</code></div>
           <div class="mini-r ok">Ledger verified &middot; 1204 entries</div>
         </div>
         <h3>Know whose data an agent touched</h3>

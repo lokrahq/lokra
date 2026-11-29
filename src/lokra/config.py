@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-LAB_ADMIN_DSN = "postgresql://postgres:postgres@127.0.0.1:55432/clinic"
+LAB_ADMIN_DSN = "postgresql://postgres:postgres@127.0.0.1:55432/shop"
 
 
 class ConfigError(Exception):
@@ -173,7 +173,7 @@ class Config:
 
 def lab_admin_dsn(cfg: Config) -> str | None:
     """The lab's admin connection, offered as a default only when the policy points at the lab."""
-    lab = cfg.db_host in ("127.0.0.1", "localhost") and cfg.db_port == 55432 and cfg.db_name == "clinic"
+    lab = cfg.db_host in ("127.0.0.1", "localhost") and cfg.db_port == 55432 and cfg.db_name == "shop"
     return LAB_ADMIN_DSN if lab else None
 
 
@@ -323,7 +323,7 @@ def load_config(path: str | os.PathLike | None = None, home: str | os.PathLike |
             raise ConfigError(f"{name}: an agent should be a set of settings, e.g. read: {{orders: '*'}}")
         if "clinic_ids" in a:
             raise ConfigError(f"{name}: clinic_ids was replaced by rows, e.g. "
-                              f"rows: {{column: clinic_id, values: {a['clinic_ids']}, tables: {{clinics: id}}}}")
+                              f"rows: {{column: account_id, values: {a['clinic_ids']}, tables: {{accounts: id}}}}")
         unknown = sorted(set(a) - set(AGENT_KEYS))
         if unknown:
             raise ConfigError(f"{name}: unknown setting {', '.join(unknown)}; an agent can have {', '.join(AGENT_KEYS)}")
@@ -359,7 +359,7 @@ def load_config(path: str | os.PathLike | None = None, home: str | os.PathLike |
         home=home,
         db_host=db.get("host", "127.0.0.1"),
         db_port=int(db.get("port", 55432)),
-        db_name=db.get("dbname", "clinic"),
+        db_name=db.get("dbname", "shop"),
         agents=agents,
         masking_columns={k.lower(): v for k, v in (masking.get("columns") or {}).items()},
         masking_detectors=list(masking.get("detectors") or []),

@@ -21,7 +21,7 @@ You will write two agents:
 - **`support-bot`** answers questions for one account, Acme (`account_id` 42), and can add notes.
 - **`ops-bot`** updates order status across all accounts. Deleting an order needs two people.
 
-> **Tip:** You do not have to start from an empty file. `lokra init` scaffolds a policy from your schema, and `policies.example.yaml` in the repository is a non-healthcare starting point. See [connect your database](/docs/connect-database#scaffold-a-policy-with-lokra-init).
+> **Tip:** You do not have to start from an empty file. `lokra init` scaffolds a policy from your schema, and `policies.example.yaml` in the repository is a starting point. See [connect your database](/docs/connect-database#scaffold-a-policy-with-lokra-init).
 
 ## 1. Point at the database
 
@@ -34,7 +34,7 @@ database:
 
 This is where agents log in, each as its own Postgres role. There is no user name or password here: agent passwords are created by `lokra provision` and kept in `.lokra/secrets.json`, and the admin login is passed separately with `--admin-dsn`.
 
-Always set all three keys. The defaults (`127.0.0.1`, `55432`, `clinic`) are Lokra's development lab, not your database.
+Always set all three keys. The defaults (`127.0.0.1`, `55432`, `shop`) are Lokra's development lab, not your database.
 
 ## 2. Add an agent
 

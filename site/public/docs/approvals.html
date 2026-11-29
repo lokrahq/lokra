@@ -107,8 +107,8 @@
 <p>The dry run really executes the statement, then rolls it back. Triggers fire and their changes are rolled back too. Sequence values are not: Postgres never rolls back a sequence, so an insert's dry run uses up an identity or serial value, and the real insert gets the next one.</p>
 <h3 id="the-rows-it-changes">The rows it changes<a class="anchor" href="#the-rows-it-changes" title="Permanent link">#</a></h3>
 <p>Approvers see the rows a write changes, not only its SQL. For an <code>UPDATE</code>, each row shows its key and every column that changes, before and after. For an <code>INSERT</code>, the new rows. For a <code>DELETE</code>, the rows it removes. Values are <a href="/docs/masking">masked</a> exactly as in query results, so an approver sees <code>[REDACTED]</code> where the agent would:</p>
-<div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>id 41: status booked → cancelled
-id 57: status booked → cancelled
+<div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>id 41: status placed → cancelled
+id 57: status placed → cancelled
 … and 1 more row
 </code></pre></div>
 
@@ -139,7 +139,7 @@ id 57: status booked → cancelled
 <td>Too many rows to show and keep.</td>
 </tr>
 <tr>
-<td><code>it copies or computes from the masked column medicare_number, so its rows are not shown</code></td>
+<td><code>it copies or computes from the masked column card_number, so its rows are not shown</code></td>
 <td>The new values would show a masked value under another column. Choosing rows by a masked column in <code>WHERE</code>, or writing to one, still gets a preview.</td>
 </tr>
 <tr>

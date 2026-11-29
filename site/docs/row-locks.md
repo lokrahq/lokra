@@ -2,7 +2,7 @@
 title: Row locks
 description: Limit an agent to the rows of one account, tenant or region, or to the account each request names, enforced by Postgres row-level security on the agent's own role.
 ---
-A row lock limits an agent to the rows that belong to one account, tenant, clinic or region. You add a `rows` rule to the agent's policy, and `lokra provision` turns it into Postgres row-level security policies on that agent's role. The database enforces the lock on every read and write, so it holds even if a query gets past Lokra's SQL check.
+A row lock limits an agent to the rows that belong to one account, tenant, store or region. You add a `rows` rule to the agent's policy, and `lokra provision` turns it into Postgres row-level security policies on that agent's role. The database enforces the lock on every read and write, so it holds even if a query gets past Lokra's SQL check.
 
 ## Add a row lock
 

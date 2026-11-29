@@ -145,13 +145,13 @@
 <tr>
 <td><code>dbname</code></td>
 <td>string</td>
-<td><code>clinic</code></td>
+<td><code>shop</code></td>
 <td>Database agents connect to. The admin connection for <code>provision</code>, <code>check</code> and <code>pause</code> must be to this same database.</td>
 </tr>
 </tbody>
 </table>
 <blockquote class="callout warning">
-<p><strong>Warning:</strong> The defaults point at Lokra's development lab (<code>127.0.0.1:55432/clinic</code>), not at a standard Postgres. Always set all three. When the policy does point at the lab, commands that need an admin connection fall back to the lab's admin login.</p>
+<p><strong>Warning:</strong> The defaults point at Lokra's development lab (<code>127.0.0.1:55432/shop</code>), not at a standard Postgres. Always set all three. When the policy does point at the lab, commands that need an admin connection fall back to the lab's admin login.</p>
 </blockquote>
 <p>There is no user name or password here. Agent passwords are created by <code>lokra provision</code> and stored in <code>.lokra/secrets.json</code>; the admin login is passed with <code>--admin-dsn</code> or <code>LOKRA_ADMIN_DSN</code>. TLS follows libpq's settings, such as <code>PGSSLMODE</code>. See <a href="/docs/connect-database#encrypted-connections">encrypted connections</a>.</p>
 <h2 id="agent-keys">Agent keys<a class="anchor" href="#agent-keys" title="Permanent link">#</a></h2>
@@ -549,7 +549,7 @@
 <td><code>rows.tables</code> is a list instead of a mapping.</td>
 </tr>
 <tr>
-<td><code>support-bot: clinic_ids was replaced by rows, e.g. rows: {column: clinic_id, values: [1, 2], tables: {clinics: id}}</code></td>
+<td><code>support-bot: clinic_ids was replaced by rows, e.g. rows: {column: account_id, values: [1, 2], tables: {accounts: id}}</code></td>
 <td>A policy from an early version of Lokra. Replace <code>clinic_ids</code> with the <code>rows</code> rule shown.</td>
 </tr>
 <tr>

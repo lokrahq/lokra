@@ -123,21 +123,21 @@ def _db_up() -> bool:
 
 
 LAB_POLICY = """
-database: {host: 127.0.0.1, port: 55432, dbname: clinic}
+database: {host: 127.0.0.1, port: 55432, dbname: shop}
 agents:
   test-exposure:
-    rows: {column: clinic_id, per_request: true}
+    rows: {column: account_id, per_request: true}
     read:
-      patients: [id, clinic_id, full_name, medicare_number]
-      appointments: "*"
+      customers: [id, account_id, full_name, card_number]
+      orders: "*"
     write:
-      appointments: [update]
+      orders: [update]
   test-exposure-fixed:
-    rows: {column: clinic_id, values: [3]}
+    rows: {column: account_id, values: [3]}
     read:
-      patients: [id, clinic_id]
+      customers: [id, account_id]
 masking:
-  columns: {medicare_number: last4}
+  columns: {card_number: last4}
 """
 
 
@@ -154,34 +154,34 @@ def test_the_gateway_records_whose_rows_and_which_records(tmp_path):
         return json.loads(cfg.ledger_path.read_text().splitlines()[-1])
 
     try:
-        gw(rows=[2]).query("SELECT id, full_name FROM patients ORDER BY id LIMIT 3")
+        gw(rows=[2]).query("SELECT id, full_name FROM customers ORDER BY id LIMIT 3")
         entry = last()
-        assert entry["row_scope"] == {"clinic_id": ["2"]} and entry["rows"] == 3
-        assert entry["keys"]["table"] == "patients" and len(entry["keys"]["values"]) == 3
-        gw(rows=[2]).query("SELECT p.id, a.id FROM patients p JOIN appointments a ON a.patient_id = p.id LIMIT 2")
+        assert entry["row_scope"] == {"account_id": ["2"]} and entry["rows"] == 3
+        assert entry["keys"]["table"] == "customers" and len(entry["keys"]["values"]) == 3
+        gw(rows=[2]).query("SELECT p.id, a.id FROM customers p JOIN orders a ON a.customer_id = p.id LIMIT 2")
         assert "keys" not in last()
-        gw(rows=[2]).query("SELECT full_name FROM patients LIMIT 2")
-        assert "keys" not in last() and last()["row_scope"] == {"clinic_id": ["2"]}
-        gw("test-exposure-fixed").query("SELECT id FROM patients LIMIT 2")
-        assert last()["row_scope"] == {"clinic_id": ["3"]}
+        gw(rows=[2]).query("SELECT full_name FROM customers LIMIT 2")
+        assert "keys" not in last() and last()["row_scope"] == {"account_id": ["2"]}
+        gw("test-exposure-fixed").query("SELECT id FROM customers LIMIT 2")
+        assert last()["row_scope"] == {"account_id": ["3"]}
         with psycopg.connect(LAB_ADMIN_DSN) as admin:
             target, status = admin.execute(
-                "SELECT id, status FROM appointments WHERE clinic_id = 2 ORDER BY id LIMIT 1").fetchone()
+                "SELECT id, status FROM orders WHERE account_id = 2 ORDER BY id LIMIT 1").fetchone()
         desk = gw(rows=[2])
-        write_id = desk.propose_write(f"UPDATE appointments SET status = 'seen' WHERE id = {target}", "seen")["write_id"]
-        assert last()["preview_rows"] == 1 and last()["row_scope"] == {"clinic_id": ["2"]}
+        write_id = desk.propose_write(f"UPDATE orders SET status = 'seen' WHERE id = {target}", "seen")["write_id"]
+        assert last()["preview_rows"] == 1 and last()["row_scope"] == {"account_id": ["2"]}
         decide(cfg, write_id, True, "pytest")
         desk.execute_write(write_id)
-        assert last()["changed"] == {"table": "appointments", "key": ["id"], "values": [[str(target)]]}
+        assert last()["changed"] == {"table": "orders", "key": ["id"], "values": [[str(target)]]}
         undo_write(cfg, write_id, LAB_ADMIN_DSN, "pytest")
         assert last()["event"] == "write_undone" and last()["changed"]["values"] == [[str(target)]]
         report = build(cfg, rows="2")
-        clinic2 = report["scopes"][0]
-        assert clinic2["scope"] == {"column": "clinic_id", "values": ["2"]}
-        assert [str(target)] in clinic2["records"]["appointments"]["values"]
+        account2 = report["scopes"][0]
+        assert account2["scope"] == {"column": "account_id", "values": ["2"]}
+        assert [str(target)] in account2["records"]["orders"]["values"]
         assert report["writes"][0]["undone_by"] == "pytest"
         with psycopg.connect(LAB_ADMIN_DSN) as admin:
-            assert admin.execute("SELECT status FROM appointments WHERE id = %s", (target,)).fetchone()[0] == status
+            assert admin.execute("SELECT status FROM orders WHERE id = %s", (target,)).fetchone()[0] == status
     finally:
         with psycopg.connect(LAB_ADMIN_DSN, autocommit=True) as admin:
             for role in ("lokra_test_exposure", "lokra_test_exposure_fixed"):

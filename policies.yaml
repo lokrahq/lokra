@@ -1,40 +1,40 @@
 database:
   host: 127.0.0.1
   port: 55432
-  dbname: clinic
+  dbname: shop
 
 agents:
-  scheduling-bot:
-    description: Books and moves appointments for Harbour GP Clinic only.
-    rows: {column: clinic_id, values: [1], tables: {clinics: id}}
+  orders-bot:
+    description: Looks up and updates orders for one shop, Harbour Coffee Roasters.
+    rows: {column: account_id, values: [1], tables: {accounts: id}}
     read:
-      clinics: "*"
-      patients: [id, clinic_id, full_name, dob, phone, medicare_number]
-      appointments: "*"
+      accounts: "*"
+      customers: [id, account_id, full_name, dob, phone, card_number]
+      orders: "*"
     write:
-      appointments: [insert, update]
+      orders: [insert, update]
     max_rows: 100
 
-  research-agent:
-    description: De-identified analysis across all clinics. Read only.
-    rows: {column: clinic_id, values: [1, 2, 3], tables: {clinics: id}}
+  analytics-agent:
+    description: Read-only analysis across all three shops, without contact details.
+    rows: {column: account_id, values: [1, 2, 3], tables: {accounts: id}}
     read:
-      clinics: "*"
-      patients: [id, clinic_id, dob]
-      appointments: [id, clinic_id, patient_id, starts_at, reason, status]
-      clinical_notes: [id, clinic_id, patient_id, created_at, note]
+      accounts: "*"
+      customers: [id, account_id, dob]
+      orders: [id, account_id, customer_id, placed_at, note, status]
+      notes: [id, account_id, customer_id, created_at, note]
     max_rows: 500
 
 masking:
   columns:
-    medicare_number: last4
-    ihi: last4
+    card_number: last4
+    iban: last4
     phone: last3
     email: redact
     dob: year_only
   detectors:
-    - ihi
-    - medicare
+    - card
+    - iban
     - email
     - au_phone
 
