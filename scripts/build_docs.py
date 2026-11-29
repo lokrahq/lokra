@@ -25,7 +25,7 @@ SRC = ROOT / "site" / "docs"
 PUBLIC = ROOT / "site" / "public"
 OUT = PUBLIC / "docs"
 SITE_PAGES = ("index", "privacy", "joined", "404", "llm-context")
-STAMPED = re.compile(r'(href|src)="(/(?:styles\.css|site\.js|demo\.svg))(?:\?v=[0-9a-f]+)?"')
+STAMPED = re.compile(r'(href|src)="(/(?:styles\.css|site\.js|demo\.svg|agent-demo\.svg))(?:\?v=[0-9a-f]+)?"')
 SITE = "https://lokra.dev"
 REPO = "https://github.com/lokrahq/lokra"
 sys.path.insert(0, str(ROOT / "src"))

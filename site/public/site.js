@@ -173,3 +173,22 @@ if (pricing) {
   openPricing();
   document.querySelectorAll('a[href="#pricing"]').forEach((link) => link.addEventListener("click", () => { pricing.open = true; }));
 }
+
+const recTabs = [...document.querySelectorAll("[data-rec]")];
+const showRec = (tab) => {
+  recTabs.forEach((t) => {
+    const on = t === tab;
+    t.setAttribute("aria-selected", on);
+    t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.dataset.rec).hidden = !on;
+  });
+};
+recTabs.forEach((tab, i) => {
+  tab.addEventListener("click", () => showRec(tab));
+  tab.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const next = recTabs[(i + (e.key === "ArrowRight" ? 1 : recTabs.length - 1)) % recTabs.length];
+    showRec(next);
+    next.focus();
+  });
+});

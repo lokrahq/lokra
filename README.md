@@ -25,7 +25,9 @@ and wait for a person, and every request goes into a signed, hash-chained log.
 
 It works with Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and any other MCP client.
 
-<p align="center"><img src="https://raw.githubusercontent.com/lokrahq/lokra/main/docs/demo.svg" alt="lokra demo in a terminal: two agents on a throwaway Postgres, with a row lock, masking, a refused prompt injection, an approved write, a rate limit and the signed ledger" width="820"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/lokrahq/lokra/main/docs/agent-demo.svg" alt="Claude Code connected to Postgres through Lokra: whoami, a masked read, and a write that waits for a person to approve it before it runs" width="820"></p>
+
+<p align="center"><sub>Claude Code on the lab database, recorded from a real session with <code>scripts/record_agent_demo.py</code>.</sub></p>
 
 ## Try it
 
@@ -37,6 +39,8 @@ lokra demo
 The demo starts a throwaway Postgres in Docker, points two agents at it and cleans up when
 it's done. No Docker? `lokra demo --dsn "postgresql://..."` runs in its own schema on any
 Postgres where you can create roles.
+
+<p align="center"><img src="https://raw.githubusercontent.com/lokrahq/lokra/main/docs/demo.svg" alt="lokra demo in a terminal: two agents on a throwaway Postgres, with a row lock, masking, a refused prompt injection, an approved write, a rate limit and the signed ledger" width="820"></p>
 
 ## Use it on your database
 

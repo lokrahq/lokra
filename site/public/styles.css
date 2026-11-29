@@ -234,6 +234,10 @@ footer a:hover { color: var(--fg); }
 .block { margin-top: 128px; }
 .demo-run { margin-top: 96px; }
 .demo-run code { font: 14px var(--mono); background: var(--soft); padding: 2px 6px; }
+.rec-tabs { display: flex; justify-content: center; gap: 6px; margin: 0 0 18px; }
+.rec-tabs button { height: 34px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font: 500 13.5px var(--sans); color: var(--muted); cursor: pointer; }
+.rec-tabs button[aria-selected="true"] { background: var(--fg); border-color: var(--fg); color: #fff; }
+.rec-tabs button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .rec { margin: 0; }
 .rec img { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 1px 2px rgba(10,10,10,.04), 0 18px 40px -18px rgba(10,10,10,.18); }
 .rec-hint { display: none; margin: 10px 0 0; font: 12px var(--mono); color: var(--faint); text-align: center; }

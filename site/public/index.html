@@ -7,7 +7,7 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css?v=d205d4ecf5">
+<link rel="stylesheet" href="/styles.css?v=3b2d471f93">
 <meta name="theme-color" content="#ffffff">
 <title>Lokra · Lock rows for AI agents</title>
 <meta name="description" content="Open-source MCP gate between AI agents and Postgres: database-enforced row locks per agent or per customer, masking, row previews and undo for writes, and a signed ledger of whose data was touched.">
@@ -18,7 +18,7 @@
 <meta property="og:description" content="Let AI agents write to Postgres without risking production: database-enforced row locks, masking, row previews, undo and a signed ledger.">
 <meta property="og:image" content="https://lokra.dev/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
-<script src="/site.js?v=832e7b0cfc" defer></script>
+<script src="/site.js?v=2a3a48787b" defer></script>
 <link rel="alternate" type="text/markdown" href="/llms.txt">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Lokra","description":"Open-source MCP gate between AI agents and Postgres: database roles and row-level security per agent or per customer, masking of sensitive identifiers, human approval with row previews and undo for writes, and a signed audit ledger that says whose data an agent touched.","url":"https://lokra.dev","applicationCategory":"SecurityApplication","operatingSystem":"Linux, macOS, Windows","softwareVersion":"0.8.6","license":"https://www.apache.org/licenses/LICENSE-2.0","codeRepository":"https://github.com/lokrahq/lokra","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Lokra","url":"https://lokra.dev","email":"hello@lokra.dev"}}</script>
 </head>
@@ -190,9 +190,18 @@
 
   <section class="block demo-run" id="demo">
     <p class="eyebrow-sm">See it run</p>
-    <h2>Two agents, one real Postgres, 25&nbsp;seconds.</h2>
-    <p class="lede">This is <code>lokra demo</code>, recorded as it runs. Rows are locked, values are masked, attacks are blocked, a write waits for you, and every step is signed.</p>
-    <figure class="rec">
+    <h2>A real agent, a real Postgres, recorded as it&nbsp;ran.</h2>
+    <p class="lede">Claude Code connects through Lokra, checks what it may do, reads with values masked, and waits for a person before it changes a row.</p>
+    <div class="rec-tabs" role="tablist" aria-label="Recordings">
+      <button type="button" role="tab" aria-selected="true" aria-controls="rec-agent" id="tab-agent" data-rec="rec-agent">Claude Code</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="rec-demo" id="tab-demo" data-rec="rec-demo" tabindex="-1">lokra demo</button>
+    </div>
+    <figure class="rec" id="rec-agent" role="tabpanel" aria-labelledby="tab-agent">
+      <div class="rec-scroll"><img src="/agent-demo.svg?v=547071005f" width="850" height="608" alt="Claude Code connected to Postgres through Lokra: whoami, a masked read, and a write that waits for a person to approve it before it runs." loading="lazy"></div>
+      <p class="rec-hint">Swipe to see the whole terminal</p>
+      <figcaption><span>$</span> lokra connect &amp;&amp; claude</figcaption>
+    </figure>
+    <figure class="rec" id="rec-demo" role="tabpanel" aria-labelledby="tab-demo" hidden>
       <div class="rec-scroll"><img src="/demo.svg?v=13174acf1f" width="850" height="608" alt="lokra demo in a terminal: row locks, masking, blocked prompt injection, an approved write, a rate limit and pause, and the signed ledger." loading="lazy"></div>
       <p class="rec-hint">Swipe to see the whole terminal</p>
       <figcaption><span>$</span> brew install lokrahq/tap/lokra &amp;&amp; lokra demo</figcaption>

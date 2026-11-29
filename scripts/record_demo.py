@@ -170,7 +170,11 @@ def _path(rects: list[tuple]) -> str:
     return "".join(f"M{x:.1f} {y:.1f}h{w:.1f}v{h:.1f}h{-w:.1f}z" for x, y, w, h in merged)
 
 
-def render(rec: Recorder) -> str:
+LABEL = ("lokra demo: two AI agents meet a production-like Postgres. Row locks, masking, blocked prompt injection, "
+         "an approved write, brakes and a signed ledger.")
+
+
+def render(rec: Recorder, title: str = "lokra demo", label: str = LABEL) -> str:
     total = rec.t + HOLD
 
     def pct(t: float) -> str:
@@ -235,8 +239,8 @@ def render(rec: Recorder) -> str:
     cam = anim(camera)
 
     dots = "".join(f'<circle cx="{PAD + i * 18}" cy="{BAR / 2}" r="5.5" fill="{LINE}"/>' for i in range(3))
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" width="{WIDTH}" height="{HEIGHT}" role="img" aria-label="lokra demo: two AI agents meet a production-like Postgres. Row locks, masking, blocked prompt injection, an approved write, brakes and a signed ledger.">
-<title>lokra demo</title>
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" width="{WIDTH}" height="{HEIGHT}" role="img" aria-label="{escape(label, {'"': '&quot;'})}">
+<title>{escape(title)}</title>
 <style>
 text{{font-family:"SF Mono",ui-monospace,Menlo,Consolas,"Liberation Mono",monospace;font-size:{FONT}px;white-space:pre}}
 .a{{animation-duration:{total:.2f}s;animation-iteration-count:infinite;animation-timing-function:steps(1,end)}}
@@ -248,7 +252,7 @@ text{{font-family:"SF Mono",ui-monospace,Menlo,Consolas,"Liberation Mono",monosp
 <rect x="1" y="1" width="{WIDTH - 2}" height="{BAR - 1.5}" rx="11.5" fill="{SOFT}"/>
 <rect x="1" y="{BAR / 2}" width="{WIDTH - 2}" height="{BAR / 2 - 0.5}" fill="{SOFT}"/>
 {dots}
-<text x="{WIDTH / 2}" y="{BAR / 2 + 4.5}" text-anchor="middle" fill="{FAINT}" style="font-size:12px">lokra demo</text>
+<text x="{WIDTH / 2}" y="{BAR / 2 + 4.5}" text-anchor="middle" fill="{FAINT}" style="font-size:12px">{escape(title)}</text>
 <svg x="{PAD}" y="{BAR + 10}" width="{COLS * CELL:.0f}" height="{VIEW_ROWS * ROW:.0f}" overflow="hidden">
 <g class="a {cam}">
 {chr(10).join(body)}
