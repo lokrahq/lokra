@@ -67,7 +67,7 @@ When a gate connects for the first time, it also sends the entries already in it
 1. Someone with the owner or approver role approves, denies, pauses or resumes in Cloud.
 2. Cloud checks their role and, for a write, that it is still pending. Then it queues a command for that gate.
 3. On its next sync, a few seconds later, the gate picks the command up. Cloud shows **Gate received**.
-4. The gate applies it with the same code as `lokra approve`, `lokra deny`, `lokra pause` and `lokra resume`, and records it in its own signed ledger. The decision is recorded under the person's GitHub username, or Google email, followed by `(cloud)`, such as `dana (cloud)`.
+4. The gate applies it with the same code as `lokra approve`, `lokra deny`, `lokra pause` and `lokra resume`, and records it in its own signed ledger. The decision is recorded under the person's GitHub username followed by `(cloud)`, such as `dana (cloud)`.
 5. The gate reports the result at once, and Cloud shows the outcome, or **Failed** with the gate's reason.
 
 There are only four commands: approve, deny, pause and resume. Cloud cannot run SQL, read data, change the policy or mint tokens. If the gate is offline, the command waits in Cloud and the gate applies it when it reconnects.
@@ -76,16 +76,16 @@ Approving a write does not run it. As with any approval, the agent then runs the
 
 ## Security
 
-- **Sign-in.** You sign in with GitHub or Google. Cloud asks GitHub only to read your profile (the `read:user` scope), asks Google for your verified email and profile, and keeps your username or email, name and avatar. Your session is a signed cookie that scripts cannot read, sent only over HTTPS, and it lasts 30 days.
+- **Sign-in.** You sign in with GitHub. Cloud asks GitHub only to read your profile (the `read:user` scope), and keeps your username, name and avatar. Your session is a signed cookie that scripts cannot read, sent only over HTTPS, and it lasts 30 days.
 - **Gate tokens.** A gate token starts with `lkg_` and holds 24 random bytes. Cloud stores only its SHA-256 hash, so it shows you the token once. Removing the gate revokes its token.
 - **Roles.** Cloud checks your role on the server for every decision, gate change, invite and billing action. See [Team and roles](/docs/cloud-team).
 - **Phone alerts.** Alerts are encrypted end to end for your device (RFC 8291), so the push service that delivers them cannot read them. They name the agent, statement, table, reason, gate and row count, never the SQL. Cloud accepts subscriptions only for the browsers' own push services.
-- **Page protections.** Cloud's pages load scripts, styles, fonts and data only from `cloud.lokra.dev`, and images only from there and from GitHub and Google avatars. They cannot be framed by another site. Requests that change anything must carry a header other sites cannot add.
+- **Page protections.** Cloud's pages load scripts, styles, fonts and data only from `cloud.lokra.dev`, and images only from there and from GitHub avatars. They cannot be framed by another site. Requests that change anything must carry a header other sites cannot add.
 - **The ledger stays yours.** Each gate keeps its complete signed ledger. Cloud's copy is for reading and searching. To check signatures, run `lokra verify-ledger` on the gate. See [Audit ledger](/docs/audit).
 
 ## How to start
 
-1. Open [cloud.lokra.dev](https://cloud.lokra.dev) and choose **Continue with GitHub** or **Continue with Google**. The first time you sign in, unless you arrived with an invite, Cloud creates an organisation for you, with you as its owner. To bring your team, see [team and roles](/docs/cloud-team).
+1. Open [cloud.lokra.dev](https://cloud.lokra.dev) and choose **Continue with GitHub**. The first time you sign in, unless you arrived with an invite, Cloud creates an organisation for you, with you as its owner. To bring your team, see [team and roles](/docs/cloud-team).
 2. Open **Gates**, name the gate and choose **Create token**.
 3. Run the command Cloud shows next to the gate's `policies.yaml`.
 

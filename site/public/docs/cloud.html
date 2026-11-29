@@ -7,7 +7,7 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css?v=8451c0259a">
+<link rel="stylesheet" href="/styles.css?v=d205d4ecf5">
 <link rel="stylesheet" href="/docs/docs.css?v=28ec45fd89">
 <meta name="theme-color" content="#ffffff">
 <title>Lokra Cloud · Lokra docs</title>
@@ -139,23 +139,23 @@
 <li>Someone with the owner or approver role approves, denies, pauses or resumes in Cloud.</li>
 <li>Cloud checks their role and, for a write, that it is still pending. Then it queues a command for that gate.</li>
 <li>On its next sync, a few seconds later, the gate picks the command up. Cloud shows <strong>Gate received</strong>.</li>
-<li>The gate applies it with the same code as <code>lokra approve</code>, <code>lokra deny</code>, <code>lokra pause</code> and <code>lokra resume</code>, and records it in its own signed ledger. The decision is recorded under the person's GitHub username, or Google email, followed by <code>(cloud)</code>, such as <code>dana (cloud)</code>.</li>
+<li>The gate applies it with the same code as <code>lokra approve</code>, <code>lokra deny</code>, <code>lokra pause</code> and <code>lokra resume</code>, and records it in its own signed ledger. The decision is recorded under the person's GitHub username followed by <code>(cloud)</code>, such as <code>dana (cloud)</code>.</li>
 <li>The gate reports the result at once, and Cloud shows the outcome, or <strong>Failed</strong> with the gate's reason.</li>
 </ol>
 <p>There are only four commands: approve, deny, pause and resume. Cloud cannot run SQL, read data, change the policy or mint tokens. If the gate is offline, the command waits in Cloud and the gate applies it when it reconnects.</p>
 <p>Approving a write does not run it. As with any approval, the agent then runs the approved write through Lokra, within the policy's <code>approval_ttl_seconds</code> (one hour by default). See <a href="/docs/approvals">Approvals</a>.</p>
 <h2 id="security">Security<a class="anchor" href="#security" title="Permanent link">#</a></h2>
 <ul>
-<li><strong>Sign-in.</strong> You sign in with GitHub or Google. Cloud asks GitHub only to read your profile (the <code>read:user</code> scope), asks Google for your verified email and profile, and keeps your username or email, name and avatar. Your session is a signed cookie that scripts cannot read, sent only over HTTPS, and it lasts 30 days.</li>
+<li><strong>Sign-in.</strong> You sign in with GitHub. Cloud asks GitHub only to read your profile (the <code>read:user</code> scope), and keeps your username, name and avatar. Your session is a signed cookie that scripts cannot read, sent only over HTTPS, and it lasts 30 days.</li>
 <li><strong>Gate tokens.</strong> A gate token starts with <code>lkg_</code> and holds 24 random bytes. Cloud stores only its SHA-256 hash, so it shows you the token once. Removing the gate revokes its token.</li>
 <li><strong>Roles.</strong> Cloud checks your role on the server for every decision, gate change, invite and billing action. See <a href="/docs/cloud-team">Team and roles</a>.</li>
 <li><strong>Phone alerts.</strong> Alerts are encrypted end to end for your device (RFC 8291), so the push service that delivers them cannot read them. They name the agent, statement, table, reason, gate and row count, never the SQL. Cloud accepts subscriptions only for the browsers' own push services.</li>
-<li><strong>Page protections.</strong> Cloud's pages load scripts, styles, fonts and data only from <code>cloud.lokra.dev</code>, and images only from there and from GitHub and Google avatars. They cannot be framed by another site. Requests that change anything must carry a header other sites cannot add.</li>
+<li><strong>Page protections.</strong> Cloud's pages load scripts, styles, fonts and data only from <code>cloud.lokra.dev</code>, and images only from there and from GitHub avatars. They cannot be framed by another site. Requests that change anything must carry a header other sites cannot add.</li>
 <li><strong>The ledger stays yours.</strong> Each gate keeps its complete signed ledger. Cloud's copy is for reading and searching. To check signatures, run <code>lokra verify-ledger</code> on the gate. See <a href="/docs/audit">Audit ledger</a>.</li>
 </ul>
 <h2 id="how-to-start">How to start<a class="anchor" href="#how-to-start" title="Permanent link">#</a></h2>
 <ol>
-<li>Open <a href="https://cloud.lokra.dev">cloud.lokra.dev</a> and choose <strong>Continue with GitHub</strong> or <strong>Continue with Google</strong>. The first time you sign in, unless you arrived with an invite, Cloud creates an organisation for you, with you as its owner. To bring your team, see <a href="/docs/cloud-team">team and roles</a>.</li>
+<li>Open <a href="https://cloud.lokra.dev">cloud.lokra.dev</a> and choose <strong>Continue with GitHub</strong>. The first time you sign in, unless you arrived with an invite, Cloud creates an organisation for you, with you as its owner. To bring your team, see <a href="/docs/cloud-team">team and roles</a>.</li>
 <li>Open <strong>Gates</strong>, name the gate and choose <strong>Create token</strong>.</li>
 <li>Run the command Cloud shows next to the gate's <code>policies.yaml</code>.</li>
 </ol>

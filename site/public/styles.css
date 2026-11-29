@@ -262,6 +262,23 @@ footer a:hover { color: var(--fg); }
 .card .waitlist { flex: none; width: 100%; margin-top: auto; }
 .card .cloud-cta { margin-top: auto; }
 .card .note { font-size: 13px; color: var(--muted); margin: -4px 0 0; }
+.compare { margin-top: 16px; scroll-margin-top: 24px; }
+.compare summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 22px; border: 1px solid var(--line); border-radius: 14px; background: #fff; font-size: 16px; font-weight: 500; cursor: pointer; }
+.compare summary::-webkit-details-marker { display: none; }
+.compare summary::after { content: ""; flex: none; width: 8px; height: 8px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: translateY(-3px) rotate(45deg); transition: transform 0.2s; }
+.compare[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+.compare summary:hover { background: #fcfcfb; }
+.compare summary:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.compare-lede { color: var(--muted); margin: 20px 0 16px; max-width: 640px; }
+.compare table { table-layout: auto; font-size: 15px; line-height: 1.5; border: 1px solid var(--line); border-radius: 14px; border-collapse: separate; border-spacing: 0; overflow: hidden; background: #fff; }
+.compare th, .compare td { padding: 14px 22px; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; }
+.compare tbody tr:last-child > * { border-bottom: 0; }
+.compare thead th { font: 12px var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); background: #fcfcfb; }
+.compare tbody th { font: 500 15px/1.5 var(--sans); text-transform: none; letter-spacing: 0; color: var(--fg); width: 34%; }
+.compare td { color: var(--muted); width: 33%; }
+.compare td b { color: var(--fg); font-weight: 500; }
+.compare-foot { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
+.compare-foot a { color: var(--fg); text-underline-offset: 3px; }
 .features4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .f { border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
 .f svg { width: 26px; height: 26px; fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 18px; }
@@ -287,6 +304,16 @@ footer a:hover { color: var(--fg); }
   .features4 { grid-template-columns: 1fr; }
   .card { padding: 22px; }
   .partner { margin-bottom: 88px; }
+  .compare summary { padding: 16px 18px; font-size: 15px; }
+  .compare table, .compare tbody { display: block; }
+  .compare thead { display: none; }
+  .compare tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
+  .compare tbody tr:last-child { border-bottom: 0; }
+  .compare th, .compare td { border-bottom: 0; width: auto; }
+  .compare tbody th { grid-column: 1 / -1; width: auto; padding: 16px 16px 6px; }
+  .compare td { padding: 0 16px 16px; font-size: 14px; }
+  .compare td + td { padding-left: 14px; border-left: 1px solid var(--line); }
+  .compare td::before { content: attr(data-col); display: block; margin-bottom: 2px; font: 11px var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); }
 }
 
 .announce { background: #f6f7f4; border-bottom: 1px solid var(--line); font-size: 13.5px; }

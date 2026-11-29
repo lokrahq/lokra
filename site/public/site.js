@@ -165,3 +165,11 @@ if (shield) {
     autoLoop();
   }
 }
+
+const pricing = document.getElementById("pricing");
+if (pricing) {
+  const openPricing = () => { if (location.hash === "#pricing") pricing.open = true; };
+  addEventListener("hashchange", openPricing);
+  openPricing();
+  document.querySelectorAll('a[href="#pricing"]').forEach((link) => link.addEventListener("click", () => { pricing.open = true; }));
+}

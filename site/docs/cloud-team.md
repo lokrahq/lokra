@@ -1,19 +1,17 @@
 ---
 title: Team and roles
-description: Bring your team into Lokra Cloud with an invite link or by name, sign in with GitHub or Google, switch between organisations, and what owners, approvers and viewers can each do.
+description: Bring your team into Lokra Cloud with an invite link or by GitHub username, switch between organisations, and what owners, approvers and viewers can each do.
 ---
 
 Everyone in a Lokra Cloud organisation sees the same gates, agents, requests and activity. What they can change depends on their role: owner, approver or viewer. One person signs up and creates the organisation, then invites the rest with an invite link or by name.
 
 ## Your organisation
 
-The first time you sign in to [cloud.lokra.dev](https://cloud.lokra.dev), unless you arrived with an invite, Cloud creates an organisation named after your GitHub username or the part of your Google email before the `@`, and makes you its owner. Rename it on the **Team** page. Your organisation and role appear under the Lokra Cloud name in the left rail, such as `Acme Health · owner`. On the Team plan, the plan name follows, such as `Acme Health · owner · Team`.
+The first time you sign in to [cloud.lokra.dev](https://cloud.lokra.dev), unless you arrived with an invite, Cloud creates an organisation named after your GitHub username, and makes you its owner. Rename it on the **Team** page. Your organisation and role appear under the Lokra Cloud name in the left rail, such as `Acme Health · owner`. On the Team plan, the plan name follows, such as `Acme Health · owner · Team`.
 
 ## Sign in
 
-Cloud offers **Continue with GitHub** and **Continue with Google**. Use whichever account the person who invited you expects: a GitHub username invite only matches that GitHub account, and an email invite only matches a Google account with that email. An invite link works with either. A GitHub account and a Google account are separate people in Cloud, even when they belong to the same person.
-
-Cloud asks GitHub only to read your profile (the `read:user` scope), and asks Google for your email and profile, and only accepts Google accounts whose email Google has verified. It keeps your username or email, your name and your avatar.
+Everyone signs in with **Continue with GitHub**. Cloud asks GitHub only to read your profile (the `read:user` scope), and keeps your username, your name and your avatar.
 
 ## Roles
 
@@ -56,7 +54,7 @@ Lokra charges nothing per person, so you can give each person the narrowest role
 
 ## Invite with a link
 
-Only owners can invite. An invite link is the simplest way: you send it however you like, and it works with a GitHub or a Google account.
+Only owners can invite. An invite link is the simplest way: you send it however you like, and the person signs in with any GitHub account.
 
 1. Open **Team**. On a phone, tap **More**, then **Team**.
 2. Under **Send an invite link**, choose a role: **Approver** (the default), **Viewer** or **Owner**.
@@ -69,12 +67,12 @@ The person opens the link, sees which organisation invited them, who invited the
 
 ## Invite by name
 
-If you know the person's GitHub username, or the email they sign in to Google with, you can invite them by name instead:
+If you know the person's GitHub username, you can invite them by name instead:
 
-1. Under **Or invite by name**, type the GitHub username or the email. A leading `@` on a username is fine.
+1. Under **Or invite by name**, type the GitHub username. A leading `@` is fine.
 2. Choose a role and **Invite**.
 
-The invite appears under **Waiting to join**, marked `joins when they sign in`. Cloud matches it to their GitHub username or Google email, ignoring upper and lower case, the next time they sign in, or the next time they open Cloud if they are already signed in. To change the role on a pending invite, invite the same name again with the new role. **Cancel** withdraws it.
+The invite appears under **Waiting to join**, marked `joins when they sign in`. Cloud matches it to their GitHub username, ignoring upper and lower case, the next time they sign in, or the next time they open Cloud if they are already signed in. To change the role on a pending invite, invite the same name again with the new role. **Cancel** withdraws it.
 
 ## Belong to more than one organisation
 
@@ -90,7 +88,7 @@ To change someone's role, remove them and invite them again with the new role.
 
 ## How people appear in the ledger
 
-When someone decides in Cloud, the gate records it in its signed ledger under their GitHub username, or their Google email, followed by `(cloud)`, such as `dana (cloud)`. The same name appears on the Agents page for a paused agent (`paused by dana (cloud)`), in Cloud's Activity page (`by dana (cloud)`) and in the `decided_by` column of exports. See [Lokra Cloud](/docs/cloud#how-decisions-come-back).
+When someone decides in Cloud, the gate records it in its signed ledger under their GitHub username followed by `(cloud)`, such as `dana (cloud)`. The same name appears on the Agents page for a paused agent (`paused by dana (cloud)`), in Cloud's Activity page (`by dana (cloud)`) and in the `decided_by` column of exports. See [Lokra Cloud](/docs/cloud#how-decisions-come-back).
 
 A write that needs two people needs two different names. One person cannot approve it twice from Cloud. See [Two-person approvals](/docs/cloud-alerts#two-person-approvals).
 

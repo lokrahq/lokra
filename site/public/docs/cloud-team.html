@@ -7,14 +7,14 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css?v=8451c0259a">
+<link rel="stylesheet" href="/styles.css?v=d205d4ecf5">
 <link rel="stylesheet" href="/docs/docs.css?v=28ec45fd89">
 <meta name="theme-color" content="#ffffff">
 <title>Team and roles · Lokra docs</title>
-<meta name="description" content="Bring your team into Lokra Cloud with an invite link or by name, sign in with GitHub or Google, switch between organisations, and what owners, approvers and viewers can each do.">
+<meta name="description" content="Bring your team into Lokra Cloud with an invite link or by GitHub username, switch between organisations, and what owners, approvers and viewers can each do.">
 <link rel="canonical" href="https://lokra.dev/docs/cloud-team">
 <meta property="og:title" content="Team and roles · Lokra docs">
-<meta property="og:description" content="Bring your team into Lokra Cloud with an invite link or by name, sign in with GitHub or Google, switch between organisations, and what owners, approvers and viewers can each do.">
+<meta property="og:description" content="Bring your team into Lokra Cloud with an invite link or by GitHub username, switch between organisations, and what owners, approvers and viewers can each do.">
 <meta property="og:image" content="https://lokra.dev/social-preview.png">
 </head>
 <body class="docs">
@@ -40,14 +40,13 @@
   <main class="docs-main">
     <p class="docs-eyebrow">Lokra Cloud</p>
     <h1>Team and roles</h1>
-    <p class="docs-lede">Bring your team into Lokra Cloud with an invite link or by name, sign in with GitHub or Google, switch between organisations, and what owners, approvers and viewers can each do.</p>
+    <p class="docs-lede">Bring your team into Lokra Cloud with an invite link or by GitHub username, switch between organisations, and what owners, approvers and viewers can each do.</p>
     <div class="docs-body">
 <p>Everyone in a Lokra Cloud organisation sees the same gates, agents, requests and activity. What they can change depends on their role: owner, approver or viewer. One person signs up and creates the organisation, then invites the rest with an invite link or by name.</p>
 <h2 id="your-organisation">Your organisation<a class="anchor" href="#your-organisation" title="Permanent link">#</a></h2>
-<p>The first time you sign in to <a href="https://cloud.lokra.dev">cloud.lokra.dev</a>, unless you arrived with an invite, Cloud creates an organisation named after your GitHub username or the part of your Google email before the <code>@</code>, and makes you its owner. Rename it on the <strong>Team</strong> page. Your organisation and role appear under the Lokra Cloud name in the left rail, such as <code>Acme Health · owner</code>. On the Team plan, the plan name follows, such as <code>Acme Health · owner · Team</code>.</p>
+<p>The first time you sign in to <a href="https://cloud.lokra.dev">cloud.lokra.dev</a>, unless you arrived with an invite, Cloud creates an organisation named after your GitHub username, and makes you its owner. Rename it on the <strong>Team</strong> page. Your organisation and role appear under the Lokra Cloud name in the left rail, such as <code>Acme Health · owner</code>. On the Team plan, the plan name follows, such as <code>Acme Health · owner · Team</code>.</p>
 <h2 id="sign-in">Sign in<a class="anchor" href="#sign-in" title="Permanent link">#</a></h2>
-<p>Cloud offers <strong>Continue with GitHub</strong> and <strong>Continue with Google</strong>. Use whichever account the person who invited you expects: a GitHub username invite only matches that GitHub account, and an email invite only matches a Google account with that email. An invite link works with either. A GitHub account and a Google account are separate people in Cloud, even when they belong to the same person.</p>
-<p>Cloud asks GitHub only to read your profile (the <code>read:user</code> scope), and asks Google for your email and profile, and only accepts Google accounts whose email Google has verified. It keeps your username or email, your name and your avatar.</p>
+<p>Everyone signs in with <strong>Continue with GitHub</strong>. Cloud asks GitHub only to read your profile (the <code>read:user</code> scope), and keeps your username, your name and your avatar.</p>
 <h2 id="roles">Roles<a class="anchor" href="#roles" title="Permanent link">#</a></h2>
 <table>
 <thead>
@@ -168,7 +167,7 @@
 </ul>
 <p>Lokra charges nothing per person, so you can give each person the narrowest role that fits.</p>
 <h2 id="invite-with-a-link">Invite with a link<a class="anchor" href="#invite-with-a-link" title="Permanent link">#</a></h2>
-<p>Only owners can invite. An invite link is the simplest way: you send it however you like, and it works with a GitHub or a Google account.</p>
+<p>Only owners can invite. An invite link is the simplest way: you send it however you like, and the person signs in with any GitHub account.</p>
 <ol>
 <li>Open <strong>Team</strong>. On a phone, tap <strong>More</strong>, then <strong>Team</strong>.</li>
 <li>Under <strong>Send an invite link</strong>, choose a role: <strong>Approver</strong> (the default), <strong>Viewer</strong> or <strong>Owner</strong>.</li>
@@ -178,12 +177,12 @@
 <p>The link is shown once. It works for one person, for 7 days, and appears under <strong>Waiting to join</strong> with its note and expiry until someone uses it. Anyone holding it can join with its role, so send it straight to the person rather than posting it in a shared channel. <strong>Cancel</strong> stops it working at once.</p>
 <p>The person opens the link, sees which organisation invited them, who invited them and what their role lets them do, and signs in. If they already use Cloud, they confirm with <strong>Join</strong>. Either way they land in your organisation's Inbox. A link that was used, cancelled or has expired says so, and asks them to get a new one.</p>
 <h2 id="invite-by-name">Invite by name<a class="anchor" href="#invite-by-name" title="Permanent link">#</a></h2>
-<p>If you know the person's GitHub username, or the email they sign in to Google with, you can invite them by name instead:</p>
+<p>If you know the person's GitHub username, you can invite them by name instead:</p>
 <ol>
-<li>Under <strong>Or invite by name</strong>, type the GitHub username or the email. A leading <code>@</code> on a username is fine.</li>
+<li>Under <strong>Or invite by name</strong>, type the GitHub username. A leading <code>@</code> is fine.</li>
 <li>Choose a role and <strong>Invite</strong>.</li>
 </ol>
-<p>The invite appears under <strong>Waiting to join</strong>, marked <code>joins when they sign in</code>. Cloud matches it to their GitHub username or Google email, ignoring upper and lower case, the next time they sign in, or the next time they open Cloud if they are already signed in. To change the role on a pending invite, invite the same name again with the new role. <strong>Cancel</strong> withdraws it.</p>
+<p>The invite appears under <strong>Waiting to join</strong>, marked <code>joins when they sign in</code>. Cloud matches it to their GitHub username, ignoring upper and lower case, the next time they sign in, or the next time they open Cloud if they are already signed in. To change the role on a pending invite, invite the same name again with the new role. <strong>Cancel</strong> withdraws it.</p>
 <h2 id="belong-to-more-than-one-organisation">Belong to more than one organisation<a class="anchor" href="#belong-to-more-than-one-organisation" title="Permanent link">#</a></h2>
 <p>Someone can belong to several organisations, for example their own and a client's. Joining through an invite link takes them straight to the new organisation. When someone belongs to more than one, a switcher appears under the Lokra Cloud name in the left rail, and <strong>Your organisations</strong> on the Team page lists them with a <strong>Switch</strong> button. Each browser remembers which organisation it last worked in.</p>
 <h2 id="remove-people">Remove people<a class="anchor" href="#remove-people" title="Permanent link">#</a></h2>
@@ -191,7 +190,7 @@
 <p>An organisation always keeps at least one owner. To hand it over, invite the new owner first, then ask them to remove you. Cloud refuses to remove the last owner with <code>an organisation needs at least one owner; make someone else an owner first</code>.</p>
 <p>To change someone's role, remove them and invite them again with the new role.</p>
 <h2 id="how-people-appear-in-the-ledger">How people appear in the ledger<a class="anchor" href="#how-people-appear-in-the-ledger" title="Permanent link">#</a></h2>
-<p>When someone decides in Cloud, the gate records it in its signed ledger under their GitHub username, or their Google email, followed by <code>(cloud)</code>, such as <code>dana (cloud)</code>. The same name appears on the Agents page for a paused agent (<code>paused by dana (cloud)</code>), in Cloud's Activity page (<code>by dana (cloud)</code>) and in the <code>decided_by</code> column of exports. See <a href="/docs/cloud#how-decisions-come-back">Lokra Cloud</a>.</p>
+<p>When someone decides in Cloud, the gate records it in its signed ledger under their GitHub username followed by <code>(cloud)</code>, such as <code>dana (cloud)</code>. The same name appears on the Agents page for a paused agent (<code>paused by dana (cloud)</code>), in Cloud's Activity page (<code>by dana (cloud)</code>) and in the <code>decided_by</code> column of exports. See <a href="/docs/cloud#how-decisions-come-back">Lokra Cloud</a>.</p>
 <p>A write that needs two people needs two different names. One person cannot approve it twice from Cloud. See <a href="/docs/cloud-alerts#two-person-approvals">Two-person approvals</a>.</p>
 <h2 id="no-per-seat-pricing">No per-seat pricing<a class="anchor" href="#no-per-seat-pricing" title="Permanent link">#</a></h2>
 <p>Every plan includes unlimited people, agents and databases. In the words of the Billing page: more approvers and narrower agents make you safer, so Lokra never charges for them. Plans differ only in how much activity Cloud keeps and for how long. See <a href="/docs/cloud-billing">Plans and billing</a>.</p>
