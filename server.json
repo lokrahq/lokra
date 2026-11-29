@@ -8,12 +8,12 @@
     "source": "github"
   },
   "websiteUrl": "https://lokra.dev/docs/",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "lokra",
-      "version": "0.8.5",
+      "version": "0.8.6",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"

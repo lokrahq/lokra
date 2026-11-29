@@ -8,9 +8,9 @@ Agents never change data in one step. Every `INSERT`, `UPDATE` and `DELETE` is p
 
 1. **Propose.** The agent calls `propose_write` with one statement and a reason. Lokra accepts a single `INSERT`, `UPDATE` or `DELETE` and refuses anything else.
 2. **Dry run.** Lokra runs the statement as the agent's own role inside a transaction, records how many rows it changed and what they looked like before and after, and rolls it back. Grants and [row locks](/docs/row-locks) apply, so if Postgres refuses the statement, nothing is proposed.
-3. **Wait.** Lokra stores the write under an ID such as `w_377e8285`. It waits for a person, unless an [approval rule](#approval-rules) approves it straight away.
+3. **Wait.** Lokra stores the write under an ID such as `w_377e8285`. It waits for a person, unless an [approval rule](#approval-rules) approves it straight away. See [while a write waits](#while-a-write-waits).
 4. **Decide.** Someone approves or denies it in the terminal, the dashboard, Slack or Lokra Cloud.
-5. **Execute.** The agent calls `execute_write` with the ID. Lokra runs the statement again as the agent and commits it, unless it would now change more rows than were approved.
+5. **Execute.** The agent calls `execute_write` with the ID, or Lokra runs it as soon as it is approved if the agent's policy says [run when approved](#run-writes-when-they-are-approved). Either way, Lokra runs the statement again as the agent and commits it, unless it would now change more rows than were approved.
 6. **Undo, if needed.** For 7 days, a person can put back the rows the write changed. See [undo a write](#undo-a-write).
 
 The agent can call `write_status` at any time to see where a write is. This is what `propose_write` returns for a delete that needs two people:
@@ -22,7 +22,7 @@ The agent can call `write_status` at any time to see where a write is. This is w
   "would_affect_rows": 1,
   "approvals_needed": 2,
   "warnings": [],
-  "next_step": "Two different people must approve this, for example with `lokra approve w_377e8285`. Then call execute_write with this write_id."
+  "next_step": "Waiting for two different people to approve it in Slack or with `lokra approve w_377e8285`. Once it is approved, call execute_write with this write_id. Tell the user it is waiting and carry on with other work; call write_status with wait_seconds (up to 60) to wait for the decision. It expires if nobody decides within 24 hours."
 }
 ```
 
@@ -36,7 +36,38 @@ A write is always in one of these states:
 | `executed` | It ran and was committed. `affected_rows` says how many rows it changed. |
 | `failed` | It was rolled back because it would have changed more rows than were approved, or the database refused it. |
 | `undone` | It ran, and then a person [undid it](#undo-a-write), putting its rows back as they were. |
-| `expired` | The approval ran out before the agent executed it. |
+| `expired` | Nobody decided within `pending_ttl_seconds`, or the approval ran out before the write was executed. |
+
+## While a write waits
+
+`propose_write` returns at once; it never holds the agent while a person decides. Its `next_step` tells the agent where the write is waiting and what to do meanwhile, in words it can pass on to its user:
+
+- It names the places your team approves: Slack when the policy has a `slack` channel, Lokra Cloud once this gate has connected to it, and always `lokra approve`.
+- It tells the agent to say the write is waiting and carry on with other work, instead of stopping or asking again and again.
+- It says how long the write waits before it expires.
+
+To wait for the decision, the agent calls `write_status` with `wait_seconds`, up to 60. The call returns as soon as someone approves or denies the write, or when the time runs out with the write still pending. One call counts as one request against the agent's `rate_limit`, however long it waits, and while it waits other requests to the same Lokra carry on as normal.
+
+## Run writes when they are approved
+
+An agent that works on its own, such as one picking up tickets overnight, may have moved on by the time a person approves its write. With `run_when_approved`, Lokra runs the write itself the moment it is approved, so the approval is not wasted:
+
+```yaml
+agents:
+  ticket-bot:
+    write:
+      orders: [update]
+    approval:
+      run_when_approved: true
+```
+
+- When the last person approves, in any channel, Lokra runs the write as the agent's own role, with the same [row-count check](#the-row-count-check-at-execute) as `execute_write`. The approver sees the result straight away: executed, with the number of rows changed, or failed, with the reason.
+- A write the policy approves on its own, under `auto_max_rows`, runs inside `propose_write`, which returns `"status": "executed"`.
+- The agent finds out with `write_status`. While it waits with `wait_seconds`, an approved write counts as still in progress until it has run.
+- The ledger records the run as `write_executed` with the tool `run_when_approved`, under the agent and the person it acted for.
+- If the agent is paused, or the token that proposed the write has been revoked, Lokra does not run it. The write stays approved, and the agent can run it with `execute_write` once it is allowed again, before the approval expires.
+
+Lokra holds each write while it runs, so it can never run twice, even if the agent calls `execute_write` at the same moment an approval runs it.
 
 ### What the dry run tells you
 
@@ -161,6 +192,7 @@ agents:
 | `auto_max_rows` | whole number, 0 or more | not set | Writes whose dry run changes this many rows or fewer are approved by policy. Not set means every write needs a person. |
 | `auto_statements` | list of `insert`, `update`, `delete` | `[insert, update]` | The statements `auto_max_rows` applies to. |
 | `two_people` | list of `insert`, `update`, `delete` | `[]` | Statements that need two different people. They are never approved by policy. |
+| `run_when_approved` | `true` or `false` | `false` | Lokra runs the write as soon as it is approved, instead of waiting for the agent to call `execute_write`. See [run writes when they are approved](#run-writes-when-they-are-approved). |
 
 A write is approved by policy only when all of these hold:
 
@@ -244,7 +276,15 @@ A shorter window keeps an approval from being used long after the data it was ba
 approval_ttl_seconds: 900
 ```
 
-Pending writes do not expire. They wait until someone approves or denies them.
+A write nobody decides on expires too, after `pending_ttl_seconds` (default 86400, 24 hours), counted from when it was proposed. It leaves the queue in the dashboard, Slack and Lokra Cloud, and approving it is refused:
+
+```text
+write w_377e8285 expired after waiting 24 hours for a decision; the agent has to propose it again
+```
+
+```yaml
+pending_ttl_seconds: 14400
+```
 
 ## Errors the agent sees
 
@@ -252,6 +292,7 @@ Pending writes do not expire. They wait until someone approves or denies them.
 |---|---|
 | `write w_377e8285 is 'pending', not approved` | It still needs a decision, or a second person. The status in quotes can also be `denied`, `executed`, `failed` or `expired`. |
 | `approval for w_377e8285 expired; propose it again` | The approval ran out. |
+| `write w_377e8285 is already running` | Lokra is running it right now, because it was just approved and the agent's policy has `run_when_approved`. Check `write_status` in a moment. |
 | `it would now change 3 rows, more than the 2 that were approved, so nothing was changed. Propose it again for a fresh approval.` | The row-count check rolled it back. |
 | `unknown write_id` | No such write, or it belongs to another agent. An agent can only see and run its own writes. |
 

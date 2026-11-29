@@ -106,7 +106,7 @@ class SlackApprovals:
         self.path.chmod(0o600)
 
     def _views(self) -> dict[str, dict]:
-        return {r["id"]: write_view(r, self.masker, self.cfg.approval_ttl_seconds) for r in list_pending(self.cfg)}
+        return {r["id"]: write_view(r, self.masker, self.cfg) for r in list_pending(self.cfg)}
 
     def sync(self) -> None:
         """Post new pending writes, and close messages for writes decided anywhere else."""

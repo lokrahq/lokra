@@ -86,7 +86,7 @@
 </table>
 <h2 id="server-instructions">Server instructions<a class="anchor" href="#server-instructions" title="Permanent link">#</a></h2>
 <p>When a client connects, Lokra sends these instructions, which most clients pass to the model:</p>
-<div class="hl" data-lang="text"><div class="code-head"><span>Server instructions</span></div><pre><span></span><code>You are connected to a database through Lokra, a policy proxy. Call list_tables first to see what you may read. Use query for one SELECT at a time. Rows outside your scope are invisible, and sensitive values are masked. To change data, call propose_write. It returns status approved when the policy allows small writes to run without a person; otherwise a human (or two, for some statements) must approve it before execute_write will run. Check write_status, then call execute_write.
+<div class="hl" data-lang="text"><div class="code-head"><span>Server instructions</span></div><pre><span></span><code>You are connected to a database through Lokra, a policy proxy. Call list_tables first to see what you may read. Use query for one SELECT at a time. Rows outside your scope are invisible, and sensitive values are masked. To change data, call propose_write. Small writes may be approved, or even run, by the policy at once. Otherwise one or two people must approve it, and the next_step field says where. While it waits, tell the user and carry on with other work. Call write_status with wait_seconds to wait for the decision instead of calling it repeatedly. Once approved, call execute_write, unless the policy runs approved writes itself, in which case write_status shows the result.
 </code></pre></div>
 
 <h2 id="results-and-errors">Results and errors<a class="anchor" href="#results-and-errors" title="Permanent link">#</a></h2>
@@ -148,14 +148,21 @@
 </table>
 <p>Every call counts towards the rate limit, including <code>whoami</code> and <code>write_status</code>, and every refusal above is written to the <a href="/docs/audit">audit ledger</a>.</p>
 <h2 id="whoami">whoami<a class="anchor" href="#whoami" title="Permanent link">#</a></h2>
-<p>Shows which identity the agent has and when its access ends. It takes no inputs.</p>
+<p>Shows which identity the agent has, when its access ends, and how its writes get approved. It takes no inputs.</p>
 <div class="hl" data-lang="json"><div class="code-head"><span>JSON</span></div><pre><span></span><code><span class="t-p">{</span>
 <span class="t-w">  </span><span class="t-nt">"agent"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"support-bot"</span><span class="t-p">,</span>
 <span class="t-w">  </span><span class="t-nt">"description"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"Answers customer questions for one account. Read only."</span><span class="t-p">,</span>
 <span class="t-w">  </span><span class="t-nt">"on_behalf_of"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"dana"</span><span class="t-p">,</span>
 <span class="t-w">  </span><span class="t-nt">"purpose"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"customer-support"</span><span class="t-p">,</span>
 <span class="t-w">  </span><span class="t-nt">"expires_in_seconds"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-mi">27841</span><span class="t-p">,</span>
-<span class="t-w">  </span><span class="t-nt">"max_rows"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-mi">200</span>
+<span class="t-w">  </span><span class="t-nt">"max_rows"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-mi">200</span><span class="t-p">,</span>
+<span class="t-w">  </span><span class="t-nt">"writes"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">{</span>
+<span class="t-w">    </span><span class="t-nt">"approved_in"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[</span><span class="t-s2">"in Slack"</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-s2">"with `lokra approve &lt;write_id&gt;`"</span><span class="t-p">],</span>
+<span class="t-w">    </span><span class="t-nt">"approved_by_policy"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"update changing up to 5 row(s)"</span><span class="t-p">,</span>
+<span class="t-w">    </span><span class="t-nt">"two_people"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[</span><span class="t-s2">"delete"</span><span class="t-p">],</span>
+<span class="t-w">    </span><span class="t-nt">"run_when_approved"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-kc">false</span><span class="t-p">,</span>
+<span class="t-w">    </span><span class="t-nt">"waits_up_to"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"24 hours"</span>
+<span class="t-w">  </span><span class="t-p">}</span>
 <span class="t-p">}</span>
 </code></pre></div>
 
@@ -194,6 +201,10 @@
 <tr>
 <td><code>rows</code></td>
 <td>For an agent that <a href="/docs/row-locks#lock-rows-per-request">locks rows per request</a>: the rows this request may see, such as <code>rows where account_id in ['42']</code>. Absent otherwise.</td>
+</tr>
+<tr>
+<td><code>writes</code></td>
+<td>For an agent that may write: where people approve its writes, which writes the policy approves on its own (<code>null</code> if none), which statements need two people, whether Lokra <a href="/docs/approvals#run-writes-when-they-are-approved">runs approved writes itself</a>, and how long a write waits for a decision. Absent for a read-only agent.</td>
 </tr>
 </tbody>
 </table>
@@ -384,7 +395,7 @@
 <span class="t-w">  </span><span class="t-nt">"would_affect_rows"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-mi">3</span><span class="t-p">,</span>
 <span class="t-w">  </span><span class="t-nt">"approvals_needed"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-mi">1</span><span class="t-p">,</span>
 <span class="t-w">  </span><span class="t-nt">"warnings"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[],</span>
-<span class="t-w">  </span><span class="t-nt">"next_step"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"A human must approve this with `lokra approve w_4de7597e`. Then call execute_write with this write_id."</span><span class="t-p">,</span>
+<span class="t-w">  </span><span class="t-nt">"next_step"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"Waiting for a person to approve it in Slack or with `lokra approve w_4de7597e`. Once it is approved, call execute_write with this write_id. Tell the user it is waiting and carry on with other work; call write_status with wait_seconds (up to 60) to wait for the decision. It expires if nobody decides within 24 hours."</span><span class="t-p">,</span>
 <span class="t-w">  </span><span class="t-nt">"preview"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">{</span>
 <span class="t-w">    </span><span class="t-nt">"statement"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"update"</span><span class="t-p">,</span>
 <span class="t-w">    </span><span class="t-nt">"table"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"orders"</span><span class="t-p">,</span>
@@ -410,7 +421,7 @@
 </tr>
 <tr>
 <td><code>status</code></td>
-<td><code>pending</code>, or <code>approved</code> if the policy approved it on its own</td>
+<td><code>pending</code>; <code>approved</code> if the policy approved it on its own; <code>executed</code> if the policy approved it and the agent has <code>run_when_approved</code></td>
 </tr>
 <tr>
 <td><code>would_affect_rows</code></td>
@@ -426,7 +437,7 @@
 </tr>
 <tr>
 <td><code>next_step</code></td>
-<td>What the agent should do next, in plain words</td>
+<td>What the agent should do next, in plain words: where the write is waiting (Slack, Lokra Cloud or the terminal), to carry on meanwhile, and when it expires</td>
 </tr>
 <tr>
 <td><code>preview</code></td>
@@ -445,7 +456,7 @@
 <span class="t-p">}</span>
 </code></pre></div>
 
-<p>A write that needs two people says so in <code>next_step</code>: <code>Two different people must approve this, for example with lokra approve w_3763431e. Then call execute_write with this write_id.</code></p>
+<p>A write that needs two people says so in <code>next_step</code>: <code>Waiting for two different people to approve it ...</code>. For an agent whose policy has <a href="/docs/approvals#run-writes-when-they-are-approved"><code>run_when_approved</code></a>, it says <code>Lokra runs it as soon as it is approved</code> instead of asking the agent to call <code>execute_write</code>.</p>
 <table>
 <thead>
 <tr>
@@ -511,6 +522,11 @@
 <td><code>write_id</code></td>
 <td>string</td>
 <td>The id from <code>propose_write</code></td>
+</tr>
+<tr>
+<td><code>wait_seconds</code></td>
+<td>whole number, 0 to 60</td>
+<td>Optional. While the write is pending, wait up to this long for someone to decide, and return as soon as they do. Default <code>0</code>, which returns at once.</td>
 </tr>
 </tbody>
 </table>
@@ -591,6 +607,10 @@
 <td>Why execution failed, if it did</td>
 </tr>
 <tr>
+<td><code>undo_until</code>, <code>undo_note</code></td>
+<td>Once executed: until when a person can undo it, or why it cannot be undone</td>
+</tr>
+<tr>
 <td><code>sql</code></td>
 <td>The statement, with values the policy's detectors recognise masked</td>
 </tr>
@@ -598,7 +618,7 @@
 </table>
 <p>Fields with no value are left out. An agent asking about another agent's write gets <code>unknown write_id</code>, and an id in the wrong format gets <code>invalid write_id</code>.</p>
 <blockquote class="callout tip">
-<p><strong>Tip:</strong> <code>write_status</code> counts towards the agent's rate limit. An agent waiting for a person should check every few seconds, not in a tight loop.</p>
+<p><strong>Tip:</strong> Each call counts once towards the agent's rate limit, however long it waits. An agent waiting for a person should call it with <code>wait_seconds</code>, rather than many times in a row. For an agent with <code>run_when_approved</code>, the wait also covers the moment between approval and the write running, so it returns <code>executed</code> or <code>failed</code>, not <code>approved</code>.</p>
 </blockquote>
 <h2 id="execute_write">execute_write<a class="anchor" href="#execute_write" title="Permanent link">#</a></h2>
 <p>Runs an approved write as the agent's role, and commits it only if it changes no more rows than the dry run showed.</p>
@@ -659,6 +679,10 @@
 <td>Postgres refused the write; it is marked <code>failed</code></td>
 </tr>
 <tr>
+<td><code>write w_4de7597e is already running</code></td>
+<td>Lokra is running it this moment, because the agent has <code>run_when_approved</code> and it was just approved</td>
+</tr>
+<tr>
 <td><code>unknown write_id</code></td>
 <td>No such write for this agent</td>
 </tr>
@@ -677,12 +701,12 @@
 <tr>
 <td><code>pending</code></td>
 <td>Waiting for one or two people</td>
-<td>Wait, then check <code>write_status</code></td>
+<td>Tell the user, carry on, and check <code>write_status</code> with <code>wait_seconds</code></td>
 </tr>
 <tr>
 <td><code>approved</code></td>
 <td>Approved by a person or by the policy</td>
-<td>Call <code>execute_write</code> within the approval window</td>
+<td>Call <code>execute_write</code> within the approval window, unless the policy runs it</td>
 </tr>
 <tr>
 <td><code>denied</code></td>
@@ -701,7 +725,7 @@
 </tr>
 <tr>
 <td><code>expired</code></td>
-<td>It was approved, but <code>execute_write</code> came too late</td>
+<td>Nobody decided within <code>pending_ttl_seconds</code>, or it was approved but <code>execute_write</code> came too late</td>
 <td>Propose it again</td>
 </tr>
 </tbody>
@@ -725,11 +749,11 @@
 <span class="t-w">  </span><span class="t-nt">"would_affect_rows"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-mi">1</span><span class="t-p">,</span>
 <span class="t-w">  </span><span class="t-nt">"approvals_needed"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-mi">1</span><span class="t-p">,</span>
 <span class="t-w">  </span><span class="t-nt">"warnings"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[],</span>
-<span class="t-w">  </span><span class="t-nt">"next_step"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"A human must approve this with `lokra approve w_a4e81f7f`. Then call execute_write with this write_id."</span>
+<span class="t-w">  </span><span class="t-nt">"next_step"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"Waiting for a person to approve it with `lokra approve w_a4e81f7f`. Once it is approved, call execute_write with this write_id. Tell the user it is waiting and carry on with other work; call write_status with wait_seconds (up to 60) to wait for the decision. It expires if nobody decides within 24 hours."</span>
 <span class="t-p">}</span>
 </code></pre></div>
 
-<p>The agent tells the user it is waiting for approval. A person sees the write, its reason and the one-row dry run, in the terminal with <code>lokra pending</code>, in the dashboard, in <a href="/docs/slack">Slack</a> or in <a href="/docs/cloud">Lokra Cloud</a>, and approves it. A moment later the agent calls <code>write_status</code> with <code>{"write_id": "w_a4e81f7f"}</code>:</p>
+<p>The agent tells the user it is waiting for approval and calls <code>write_status</code> with <code>{"write_id": "w_a4e81f7f", "wait_seconds": 60}</code>. A person sees the write, its reason and the one-row dry run, in the terminal with <code>lokra pending</code>, in the dashboard, in <a href="/docs/slack">Slack</a> or in <a href="/docs/cloud">Lokra Cloud</a>, and approves it. The waiting call returns as soon as they do:</p>
 <div class="hl" data-lang="json"><div class="code-head"><span>JSON</span></div><pre><span></span><code><span class="t-p">{</span><span class="t-nt">"id"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"w_a4e81f7f"</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-nt">"status"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"approved"</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-nt">"statement"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"update"</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-nt">"tables"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[</span><span class="t-s2">"orders"</span><span class="t-p">],</span><span class="t-w"> </span><span class="t-nt">"reason"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"Courier collected order 1042"</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-nt">"on_behalf_of"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"dana"</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-nt">"approved_by"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"sam (slack)"</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-nt">"would_affect_rows"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-mi">1</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-nt">"warnings"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[],</span><span class="t-w"> </span><span class="t-nt">"approvals_needed"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-mi">1</span><span class="t-p">,</span><span class="t-w"> </span><span class="t-nt">"approvals"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[</span><span class="t-s2">"sam (slack)"</span><span class="t-p">],</span><span class="t-w"> </span><span class="t-nt">"sql"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"UPDATE orders SET status = 'shipped' WHERE id = 1042"</span><span class="t-p">}</span>
 </code></pre></div>
 

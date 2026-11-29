@@ -694,3 +694,15 @@ def test_dashboard_editor_keeps_per_request_locks_and_identity_settings(tmp_path
     assert doc["identity"] == {"issuer": "https://a.example/", "audience": "api"}
     assert doc["slack"] == {"channel": "C123"}
     assert "require_purpose" not in doc
+
+
+def test_the_policy_checks_the_new_settings(tmp_path):
+    from lokra.config import ConfigError, load_config
+    for bad, message in (("approval: {run_when_approved: yes please}", "run_when_approved should be true or false"),
+                         ("approval: {run_on_approve: true}", "unknown approval setting run_on_approve")):
+        (tmp_path / "policies.yaml").write_text(f"agents:\n  a:\n    read: {{orders: '*'}}\n    {bad}\n")
+        with pytest.raises(ConfigError, match=message):
+            load_config(tmp_path / "policies.yaml")
+    (tmp_path / "policies.yaml").write_text("pending_ttl_seconds: 0\nagents: {}\n")
+    with pytest.raises(ConfigError, match="pending_ttl_seconds should be a whole number of seconds"):
+        load_config(tmp_path / "policies.yaml")

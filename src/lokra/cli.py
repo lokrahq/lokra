@@ -11,7 +11,7 @@ from . import __version__, tokens
 from .changes import preview_lines
 from .config import ConfigError, lab_admin_dsn, load_config
 from .connect import CLIENTS
-from .gateway import Gateway, GatewayError, decide, list_pending
+from .gateway import Gateway, GatewayError, decide, list_pending, status_of
 from .ledger import Ledger
 
 
@@ -113,12 +113,12 @@ def cmd_try(args):
 
 def cmd_pending(args):
     cfg = _cfg(args)
-    rows = [r for r in list_pending(cfg) if args.all or r["status"] == "pending"]
+    rows = [r for r in list_pending(cfg) if args.all or status_of(cfg, r) == "pending"]
     if not rows:
         print("no pending writes")
     for r in rows:
         age = int(time.time() - r["created_at"])
-        print(f"{r['id']}  [{r['status']}]  agent={r['agent']}  for={r.get('on_behalf_of')}  "
+        print(f"{r['id']}  [{status_of(cfg, r)}]  agent={r['agent']}  for={r.get('on_behalf_of')}  "
               f"rows={r['would_affect_rows']}  {age}s ago")
         if r.get("approvals_needed", 1) > 1 and r["status"] == "pending":
             done = [a["by"] for a in r.get("approvals") or []]
@@ -161,6 +161,11 @@ def _decide(args, approve: bool):
     record = decide(cfg, args.write_id, approve, by)
     if record["status"] == "pending":
         print(f"approved by {by}; it needs one more person to approve")
+    elif record["status"] == "executed":
+        print(f"approved by {by} and run: it changed {record.get('affected_rows')} row(s)")
+    elif record["status"] == "failed":
+        print(f"approved by {by}, but running it failed: {record.get('failure')}")
+        return 1
     else:
         print(("approved" if approve else "denied") + f" by {by}")
 
@@ -368,6 +373,13 @@ def cmd_connect(args):
             "updated": f"Updated {st.bold(name)} in {where}",
             "unchanged": f"{st.bold(name)} is already in {where}"}[status]
     print("  " + st.ok(done))
+    notes = None if args.no_instructions else connect.instructions_file(args.client)
+    if notes:
+        said = connect.write_instructions(notes, name, connect.instructions(name, agent))
+        told = {"added": f"Told the agent to use {name} in {connect.shown(notes)}",
+                "updated": f"Updated the {name} section in {connect.shown(notes)}",
+                "unchanged": f"{connect.shown(notes)} already tells the agent to use {name}"}[said]
+        print("  " + st.ok(told))
     print(f"\n  Next: {target.next_step.format(server=name)}")
     ask = st.dim('"What tables can you see?"')
     print(f"  Then ask it: {ask}")
@@ -503,6 +515,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--print", action="store_true", help="print the config entry instead of writing it")
     s.add_argument("--no-check", action="store_true", help="skip logging in as the agent to test it")
     s.add_argument("--force", action="store_true", help="replace a server of the same name that is not Lokra")
+    s.add_argument("--no-instructions", action="store_true",
+                   help="don't add a database section to CLAUDE.md or AGENTS.md in this folder")
     s.set_defaults(fn=cmd_connect)
 
     s = sub.add_parser("demo", help="watch Lokra handle two AI agents on a throwaway Postgres (needs Docker or --dsn)")

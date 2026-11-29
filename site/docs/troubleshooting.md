@@ -400,6 +400,26 @@ approval for w_377e8285 expired; propose it again
 
 The agent did not execute the write within `approval_ttl_seconds` of its approval. The agent proposes it again and someone approves the new one. See [approval expiry](/docs/approvals#approval-expiry).
 
+### expired after waiting for a decision
+
+```text
+error: write w_377e8285 expired after waiting 24 hours for a decision; the agent has to propose it again
+```
+
+Nobody approved or denied the write within `pending_ttl_seconds` (24 hours by default) of it being proposed, so it left the queue. The agent proposes it again if it is still needed. See [approval expiry](/docs/approvals#approval-expiry).
+
+### is already running
+
+```text
+write w_377e8285 is already running
+```
+
+The agent has `run_when_approved`, the write was just approved, and Lokra is running it this moment. The agent calls `write_status` a moment later to see the result. If the message stays for more than five minutes, the process that was running it stopped part way; Lokra lets the write run again after that. See [run writes when they are approved](/docs/approvals#run-writes-when-they-are-approved).
+
+### wait_seconds should be a whole number from 0 to 60
+
+`write_status` takes `wait_seconds` from 0 to 60. To wait longer, the agent calls it again.
+
 ### would now change more rows than were approved
 
 ```text

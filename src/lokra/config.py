@@ -79,6 +79,7 @@ class Approval:
     auto_max_rows: int | None = None
     auto_statements: tuple[str, ...] = ("insert", "update")
     two_people: tuple[str, ...] = ()
+    run_when_approved: bool = False
 
     def automatic(self, statement: str, rows: int) -> bool:
         return (self.auto_max_rows is not None and statement in self.auto_statements
@@ -124,6 +125,7 @@ class Config:
     masking_columns: dict[str, str]
     masking_detectors: list[str]
     approval_ttl_seconds: int = 3600
+    pending_ttl_seconds: int = 86400
     require_purpose: bool = False
     slack_channel: str | None = None
     slack_approvers: list[str] = field(default_factory=list)
@@ -212,13 +214,21 @@ def _grants(agent: str, read, write) -> tuple[dict, dict]:
     return out_read, out_write
 
 
+def _seconds(raw: dict, key: str, default: int) -> int:
+    value = raw.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        raise ConfigError(f"{key} should be a whole number of seconds, more than 0")
+    return value
+
+
 def _approval(agent: str, raw) -> Approval:
     if raw is None:
         return Approval()
-    shape = "approval: {auto_max_rows: 5, auto_statements: [insert, update], two_people: [delete]}"
+    shape = ("approval: {auto_max_rows: 5, auto_statements: [insert, update], two_people: [delete], "
+             "run_when_approved: true}")
     if not isinstance(raw, dict):
         raise ConfigError(f"{agent}: approval should look like {shape}")
-    unknown = sorted(set(raw) - {"auto_max_rows", "auto_statements", "two_people"})
+    unknown = sorted(set(raw) - {"auto_max_rows", "auto_statements", "two_people", "run_when_approved"})
     if unknown:
         raise ConfigError(f"{agent}: unknown approval setting {', '.join(unknown)}; it should look like {shape}")
     rows = raw.get("auto_max_rows")
@@ -232,7 +242,10 @@ def _approval(agent: str, raw) -> Approval:
             raise ConfigError(f"{agent}: approval {key} can only list insert, update and delete")
         return tuple(names)
 
-    return Approval(rows, statements("auto_statements", ["insert", "update"]), statements("two_people", []))
+    run = raw.get("run_when_approved", False)
+    if not isinstance(run, bool):
+        raise ConfigError(f"{agent}: approval run_when_approved should be true or false")
+    return Approval(rows, statements("auto_statements", ["insert", "update"]), statements("two_people", []), run)
 
 
 def _row_lock(agent: str, raw) -> RowLock | None:
@@ -364,6 +377,7 @@ def load_config(path: str | os.PathLike | None = None, home: str | os.PathLike |
         masking_columns={k.lower(): v for k, v in (masking.get("columns") or {}).items()},
         masking_detectors=list(masking.get("detectors") or []),
         approval_ttl_seconds=int(raw.get("approval_ttl_seconds", 3600)),
+        pending_ttl_seconds=_seconds(raw, "pending_ttl_seconds", 86400),
         require_purpose=bool(raw.get("require_purpose", False)),
         slack_channel=slack.get("channel") or None,
         slack_approvers=[str(u) for u in (slack.get("approvers") or [])],

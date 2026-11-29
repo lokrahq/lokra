@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 
+import anyio
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
@@ -13,9 +14,11 @@ INSTRUCTIONS = (
     "You are connected to a database through Lokra, a policy proxy. "
     "Call list_tables first to see what you may read. Use query for one SELECT at a time. "
     "Rows outside your scope are invisible, and sensitive values are masked. "
-    "To change data, call propose_write. It returns status approved when the policy allows small writes "
-    "to run without a person; otherwise a human (or two, for some statements) must approve it before "
-    "execute_write will run. Check write_status, then call execute_write."
+    "To change data, call propose_write. Small writes may be approved, or even run, by the policy at once. "
+    "Otherwise one or two people must approve it, and the next_step field says where. While it waits, tell "
+    "the user and carry on with other work. Call write_status with wait_seconds to wait for the decision "
+    "instead of calling it repeatedly. Once approved, call execute_write, unless the policy runs approved "
+    "writes itself, in which case write_status shows the result."
 )
 
 
@@ -67,14 +70,16 @@ def build_server(cfg: Config, token: str | None = None, http: bool = False) -> M
 
     @server.tool()
     def propose_write(sql: str, reason: str, ctx: Context) -> dict:
-        """Propose ONE INSERT, UPDATE or DELETE. It is dry-run, not executed. Small writes may be approved by
-        policy at once (status approved); others wait for one or two people to approve."""
+        """Propose ONE INSERT, UPDATE or DELETE. It is dry-run first. Small writes may be approved by policy at
+        once (status approved, or executed if the policy runs approved writes); others wait for one or two
+        people, and next_step says where and what to do meanwhile."""
         return call(ctx, "propose_write", sql, reason)
 
     @server.tool()
-    def write_status(write_id: str, ctx: Context) -> dict:
-        """Check whether a proposed write is pending, approved, denied or executed."""
-        return call(ctx, "write_status", write_id)
+    async def write_status(write_id: str, ctx: Context, wait_seconds: int = 0) -> dict:
+        """Check whether a proposed write is pending, approved, denied, executed, failed or expired. While it is
+        pending, pass wait_seconds (up to 60) to wait for a decision instead of calling this repeatedly."""
+        return await anyio.to_thread.run_sync(call, ctx, "write_status", write_id, wait_seconds)
 
     @server.tool()
     def execute_write(write_id: str, ctx: Context) -> dict:

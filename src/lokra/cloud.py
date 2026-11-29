@@ -16,7 +16,7 @@ import urllib.request
 from . import __version__, controls
 from .config import Config, ConfigError
 from .dashboard import write_view
-from .gateway import GatewayError, decide, list_pending
+from .gateway import GatewayError, changed_at, decide, list_pending, status_of
 from .ledger import Ledger
 from .masking import Masker
 from .net import tls_context
@@ -83,9 +83,9 @@ class CloudSync:
         agents = [{"name": a.name, "description": a.description, "rate_limit": a.rate_limit,
                    "paused": paused.get(a.name)} for a in self.cfg.agents.values()]
         cutoff = time.time() - RECENT_SECONDS
-        records = [r for r in list_pending(self.cfg) if r["status"] == "pending" or max(
-            r.get(k) or 0 for k in ("created_at", "approved_at", "denied_at", "executed_at")) > cutoff]
-        writes = [{k: v for k, v in write_view(r, self.masker, self.cfg.approval_ttl_seconds).items()
+        records = [r for r in list_pending(self.cfg)
+                   if status_of(self.cfg, r) == "pending" or changed_at(self.cfg, r) > cutoff]
+        writes = [{k: v for k, v in write_view(r, self.masker, self.cfg).items()
                    if k not in GATE_ONLY_WRITE_FIELDS} for r in records[-MAX_WRITES:]]
         entries = Ledger(self.cfg.ledger_path, self.cfg.signing_key()).entries()
         cursor = min(self.state["cursor"], entries[-1]["seq"] if entries else 0)

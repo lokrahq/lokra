@@ -168,7 +168,7 @@ The Lokra image runs any `lokra` command. Run `cloud` with the same folder mount
 docker run -d --name lokra-cloud --restart unless-stopped \
   --user "$(id -u):$(id -g)" -v "$PWD:/work" \
   --env-file /etc/lokra/cloud.env \
-  ghcr.io/lokrahq/lokra:0.8.5 cloud
+  ghcr.io/lokrahq/lokra:0.8.6 cloud
 ```
 
 The database host in `LOKRA_ADMIN_DSN` has to be reachable from inside the container, so not `127.0.0.1`. Follow the output with `docker logs -f lokra-cloud`.

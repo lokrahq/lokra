@@ -11,7 +11,6 @@ import getpass
 import http.server
 import json
 import re
-import time
 from urllib.parse import parse_qs, urlsplit
 
 import psycopg
@@ -19,7 +18,7 @@ from psycopg import sql
 
 from . import controls
 from .config import Config, ConfigError, dump_policy, load_config, valid_strategy
-from .gateway import GatewayError, decide, list_pending, undo_write
+from .gateway import GatewayError, changed_at, decide, list_pending, status_of, undo_write
 from .introspect import connect
 from .ledger import Ledger
 from .masking import DETECTORS, Masker
@@ -92,10 +91,8 @@ def activity_payload(cfg: Config, limit: int = 500) -> dict:
     return {"entries": rows, "total": len(entries), "shown": len(rows), "chain_verified": chain_ok}
 
 
-def write_view(record: dict, masker: Masker, ttl: int) -> dict:
-    status = record["status"]
-    if status == "approved" and time.time() - record.get("approved_at", 0) > ttl:
-        status = "expired"
+def write_view(record: dict, masker: Masker, cfg: Config) -> dict:
+    status = status_of(cfg, record)
     return {
         "id": record["id"], "status": status, "agent": record["agent"],
         "on_behalf_of": record.get("on_behalf_of"), "scope": record.get("scope"),
@@ -117,12 +114,11 @@ def write_view(record: dict, masker: Masker, ttl: int) -> dict:
 def writes_payload(cfg: Config, recent: int = 10) -> dict:
     masker = Masker(cfg.masking_columns, cfg.masking_detectors)
     records = list_pending(cfg)
-    pending = [write_view(r, masker, cfg.approval_ttl_seconds) for r in records if r["status"] == "pending"]
-    decided = [r for r in records if r["status"] != "pending"]
-    decided.sort(key=lambda r: max(r.get(k) or 0 for k in ("created_at", "approved_at", "denied_at", "executed_at")),
-                 reverse=True)
+    pending = [write_view(r, masker, cfg) for r in records if status_of(cfg, r) == "pending"]
+    decided = [r for r in records if status_of(cfg, r) != "pending"]
+    decided.sort(key=lambda r: changed_at(cfg, r), reverse=True)
     return {"pending": pending,
-            "recent": [write_view(r, masker, cfg.approval_ttl_seconds) for r in decided[:recent]],
+            "recent": [write_view(r, masker, cfg) for r in decided[:recent]],
             "approval_ttl_seconds": cfg.approval_ttl_seconds}
 
 
@@ -161,7 +157,7 @@ def set_agent_paused(cfg: Config, admin_dsn: str, name: str, pause: bool, reason
 
 def decide_write(cfg: Config, write_id: str, approve: bool, by: str | None = None) -> dict:
     record = decide(cfg, write_id, approve, by or f"{getpass.getuser()} (dashboard)")
-    return write_view(record, Masker(cfg.masking_columns, cfg.masking_detectors), cfg.approval_ttl_seconds)
+    return write_view(record, Masker(cfg.masking_columns, cfg.masking_detectors), cfg)
 
 
 def policy_payload(cfg: Config) -> dict:
@@ -450,9 +446,7 @@ def make_handler(cfg: Config, admin_dsn: str):
                     return
                 try:
                     record = undo_write(cfg, decision[1], admin_dsn, f"{getpass.getuser()} (dashboard)")
-                    self._json({"ok": True, "write": write_view(record, Masker(cfg.masking_columns,
-                                                                               cfg.masking_detectors),
-                                                                cfg.approval_ttl_seconds)})
+                    self._json({"ok": True, "write": write_view(record, Masker(cfg.masking_columns, cfg.masking_detectors), cfg)})
                 except GatewayError as e:
                     self._json({"ok": False, "error": str(e)}, 409)
                 return

@@ -47,9 +47,9 @@
 <ol>
 <li><strong>Propose.</strong> The agent calls <code>propose_write</code> with one statement and a reason. Lokra accepts a single <code>INSERT</code>, <code>UPDATE</code> or <code>DELETE</code> and refuses anything else.</li>
 <li><strong>Dry run.</strong> Lokra runs the statement as the agent's own role inside a transaction, records how many rows it changed and what they looked like before and after, and rolls it back. Grants and <a href="/docs/row-locks">row locks</a> apply, so if Postgres refuses the statement, nothing is proposed.</li>
-<li><strong>Wait.</strong> Lokra stores the write under an ID such as <code>w_377e8285</code>. It waits for a person, unless an <a href="#approval-rules">approval rule</a> approves it straight away.</li>
+<li><strong>Wait.</strong> Lokra stores the write under an ID such as <code>w_377e8285</code>. It waits for a person, unless an <a href="#approval-rules">approval rule</a> approves it straight away. See <a href="#while-a-write-waits">while a write waits</a>.</li>
 <li><strong>Decide.</strong> Someone approves or denies it in the terminal, the dashboard, Slack or Lokra Cloud.</li>
-<li><strong>Execute.</strong> The agent calls <code>execute_write</code> with the ID. Lokra runs the statement again as the agent and commits it, unless it would now change more rows than were approved.</li>
+<li><strong>Execute.</strong> The agent calls <code>execute_write</code> with the ID, or Lokra runs it as soon as it is approved if the agent's policy says <a href="#run-writes-when-they-are-approved">run when approved</a>. Either way, Lokra runs the statement again as the agent and commits it, unless it would now change more rows than were approved.</li>
 <li><strong>Undo, if needed.</strong> For 7 days, a person can put back the rows the write changed. See <a href="#undo-a-write">undo a write</a>.</li>
 </ol>
 <p>The agent can call <code>write_status</code> at any time to see where a write is. This is what <code>propose_write</code> returns for a delete that needs two people:</p>
@@ -59,7 +59,7 @@
 <span class="t-w">  </span><span class="t-nt">"would_affect_rows"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-mi">1</span><span class="t-p">,</span>
 <span class="t-w">  </span><span class="t-nt">"approvals_needed"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-mi">2</span><span class="t-p">,</span>
 <span class="t-w">  </span><span class="t-nt">"warnings"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p">[],</span>
-<span class="t-w">  </span><span class="t-nt">"next_step"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"Two different people must approve this, for example with `lokra approve w_377e8285`. Then call execute_write with this write_id."</span>
+<span class="t-w">  </span><span class="t-nt">"next_step"</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-s2">"Waiting for two different people to approve it in Slack or with `lokra approve w_377e8285`. Once it is approved, call execute_write with this write_id. Tell the user it is waiting and carry on with other work; call write_status with wait_seconds (up to 60) to wait for the decision. It expires if nobody decides within 24 hours."</span>
 <span class="t-p">}</span>
 </code></pre></div>
 
@@ -98,10 +98,36 @@
 </tr>
 <tr>
 <td><code>expired</code></td>
-<td>The approval ran out before the agent executed it.</td>
+<td>Nobody decided within <code>pending_ttl_seconds</code>, or the approval ran out before the write was executed.</td>
 </tr>
 </tbody>
 </table>
+<h2 id="while-a-write-waits">While a write waits<a class="anchor" href="#while-a-write-waits" title="Permanent link">#</a></h2>
+<p><code>propose_write</code> returns at once; it never holds the agent while a person decides. Its <code>next_step</code> tells the agent where the write is waiting and what to do meanwhile, in words it can pass on to its user:</p>
+<ul>
+<li>It names the places your team approves: Slack when the policy has a <code>slack</code> channel, Lokra Cloud once this gate has connected to it, and always <code>lokra approve</code>.</li>
+<li>It tells the agent to say the write is waiting and carry on with other work, instead of stopping or asking again and again.</li>
+<li>It says how long the write waits before it expires.</li>
+</ul>
+<p>To wait for the decision, the agent calls <code>write_status</code> with <code>wait_seconds</code>, up to 60. The call returns as soon as someone approves or denies the write, or when the time runs out with the write still pending. One call counts as one request against the agent's <code>rate_limit</code>, however long it waits, and while it waits other requests to the same Lokra carry on as normal.</p>
+<h2 id="run-writes-when-they-are-approved">Run writes when they are approved<a class="anchor" href="#run-writes-when-they-are-approved" title="Permanent link">#</a></h2>
+<p>An agent that works on its own, such as one picking up tickets overnight, may have moved on by the time a person approves its write. With <code>run_when_approved</code>, Lokra runs the write itself the moment it is approved, so the approval is not wasted:</p>
+<div class="hl" data-lang="yaml"><div class="code-head"><span>policies.yaml</span></div><pre><span></span><code><span class="t-nt">agents</span><span class="t-p">:</span>
+<span class="t-w">  </span><span class="t-nt">ticket-bot</span><span class="t-p">:</span>
+<span class="t-w">    </span><span class="t-nt">write</span><span class="t-p">:</span>
+<span class="t-w">      </span><span class="t-nt">orders</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p t-p-Indicator">[</span><span class="t-nv">update</span><span class="t-p t-p-Indicator">]</span>
+<span class="t-w">    </span><span class="t-nt">approval</span><span class="t-p">:</span>
+<span class="t-w">      </span><span class="t-nt">run_when_approved</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">true</span>
+</code></pre></div>
+
+<ul>
+<li>When the last person approves, in any channel, Lokra runs the write as the agent's own role, with the same <a href="#the-row-count-check-at-execute">row-count check</a> as <code>execute_write</code>. The approver sees the result straight away: executed, with the number of rows changed, or failed, with the reason.</li>
+<li>A write the policy approves on its own, under <code>auto_max_rows</code>, runs inside <code>propose_write</code>, which returns <code>"status": "executed"</code>.</li>
+<li>The agent finds out with <code>write_status</code>. While it waits with <code>wait_seconds</code>, an approved write counts as still in progress until it has run.</li>
+<li>The ledger records the run as <code>write_executed</code> with the tool <code>run_when_approved</code>, under the agent and the person it acted for.</li>
+<li>If the agent is paused, or the token that proposed the write has been revoked, Lokra does not run it. The write stays approved, and the agent can run it with <code>execute_write</code> once it is allowed again, before the approval expires.</li>
+</ul>
+<p>Lokra holds each write while it runs, so it can never run twice, even if the agent calls <code>execute_write</code> at the same moment an approval runs it.</p>
 <h3 id="what-the-dry-run-tells-you">What the dry run tells you<a class="anchor" href="#what-the-dry-run-tells-you" title="Permanent link">#</a></h3>
 <p><code>would_affect_rows</code> is the number of rows Postgres reports the statement changed during the dry run. That is the number people approve, and the number the final check holds the write to.</p>
 <p>The dry run really executes the statement, then rolls it back. Triggers fire and their changes are rolled back too. Sequence values are not: Postgres never rolls back a sequence, so an insert's dry run uses up an identity or serial value, and the real insert gets the next one.</p>
@@ -259,6 +285,12 @@ approved by alice; it needs one more person to approve
 <td><code>[]</code></td>
 <td>Statements that need two different people. They are never approved by policy.</td>
 </tr>
+<tr>
+<td><code>run_when_approved</code></td>
+<td><code>true</code> or <code>false</code></td>
+<td><code>false</code></td>
+<td>Lokra runs the write as soon as it is approved, instead of waiting for the agent to call <code>execute_write</code>. See <a href="#run-writes-when-they-are-approved">run writes when they are approved</a>.</td>
+</tr>
 </tbody>
 </table>
 <p>A write is approved by policy only when all of these hold:</p>
@@ -322,7 +354,13 @@ undone: 3 row(s) put back as they were
 <div class="hl" data-lang="yaml"><div class="code-head"><span>policies.yaml</span></div><pre><span></span><code><span class="t-nt">approval_ttl_seconds</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">900</span>
 </code></pre></div>
 
-<p>Pending writes do not expire. They wait until someone approves or denies them.</p>
+<p>A write nobody decides on expires too, after <code>pending_ttl_seconds</code> (default 86400, 24 hours), counted from when it was proposed. It leaves the queue in the dashboard, Slack and Lokra Cloud, and approving it is refused:</p>
+<div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>write w_377e8285 expired after waiting 24 hours for a decision; the agent has to propose it again
+</code></pre></div>
+
+<div class="hl" data-lang="yaml"><div class="code-head"><span>policies.yaml</span></div><pre><span></span><code><span class="t-nt">pending_ttl_seconds</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">14400</span>
+</code></pre></div>
+
 <h2 id="errors-the-agent-sees">Errors the agent sees<a class="anchor" href="#errors-the-agent-sees" title="Permanent link">#</a></h2>
 <table>
 <thead>
@@ -341,6 +379,10 @@ undone: 3 row(s) put back as they were
 <td>The approval ran out.</td>
 </tr>
 <tr>
+<td><code>write w_377e8285 is already running</code></td>
+<td>Lokra is running it right now, because it was just approved and the agent's policy has <code>run_when_approved</code>. Check <code>write_status</code> in a moment.</td>
+</tr>
+<tr>
 <td><code>it would now change 3 rows, more than the 2 that were approved, so nothing was changed. Propose it again for a fresh approval.</code></td>
 <td>The row-count check rolled it back.</td>
 </tr>
@@ -355,7 +397,7 @@ undone: 3 row(s) put back as they were
     <nav class="docs-pager" aria-label="Pages"><a class="prev" href="/docs/row-locks"><span>Previous</span>Row locks</a><a class="next" href="/docs/connect-clients"><span>Next</span>Connect AI clients</a></nav>
     <p class="docs-edit"><a href="https://github.com/lokrahq/lokra/edit/main/site/docs/approvals.md">Edit this page on GitHub</a></p>
   </main>
-  <aside class="docs-toc"><p>On this page</p><ul><li><a href="#how-a-write-flows">How a write flows</a></li><li><a href="#where-to-approve">Where to approve</a></li><li><a href="#approval-rules">Approval rules</a></li><li><a href="#the-row-count-check-at-execute">The row-count check at execute</a></li><li><a href="#undo-a-write">Undo a write</a></li><li><a href="#approval-expiry">Approval expiry</a></li><li><a href="#errors-the-agent-sees">Errors the agent sees</a></li></ul></aside>
+  <aside class="docs-toc"><p>On this page</p><ul><li><a href="#how-a-write-flows">How a write flows</a></li><li><a href="#while-a-write-waits">While a write waits</a></li><li><a href="#run-writes-when-they-are-approved">Run writes when they are approved</a></li><li><a href="#where-to-approve">Where to approve</a></li><li><a href="#approval-rules">Approval rules</a></li><li><a href="#the-row-count-check-at-execute">The row-count check at execute</a></li><li><a href="#undo-a-write">Undo a write</a></li><li><a href="#approval-expiry">Approval expiry</a></li><li><a href="#errors-the-agent-sees">Errors the agent sees</a></li></ul></aside>
 </div>
 <footer>
   <div class="wrap">

@@ -69,6 +69,17 @@ def check(cfg: Config, agent: AgentPolicy, token_id: str | None) -> tuple[str, s
     return None
 
 
+def blocked(cfg: Config, agent: AgentPolicy, token_id: str | None) -> str | None:
+    """Why an approved write must not run for this agent now, without counting it as one of the agent's requests."""
+    with _state(cfg, write=False) as data:
+        paused = data["paused"].get(agent.name)
+        if paused:
+            return f"{agent.name} is paused by {paused['by']}"
+        if token_id and token_id in data["revoked"]:
+            return "the token that proposed it was revoked"
+    return None
+
+
 def pause_agent(cfg: Config, agent: AgentPolicy, by: str, reason: str = "", admin_dsn: str | None = None) -> str:
     """Pause in Lokra and log it; with an admin connection, also block the database login."""
     from .ledger import Ledger

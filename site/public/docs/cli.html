@@ -510,7 +510,7 @@
 <div class="hl" data-lang="text"><div class="code-head"><span>Usage</span></div><pre><span></span><code>lokra connect [-h]
                      [--client {claude-code,claude-desktop,cursor,vscode,windsurf}]
                      [--name NAME] [--purpose PURPOSE] [--rows VALUE]
-                     [--print] [--no-check] [--force]
+                     [--print] [--no-check] [--force] [--no-instructions]
                      [agent]
 </code></pre></div>
 
@@ -553,6 +553,10 @@
 <tr>
 <td><code>--force</code></td>
 <td>replace a server of the same name that is not Lokra</td>
+</tr>
+<tr>
+<td><code>--no-instructions</code></td>
+<td>don't add a database section to CLAUDE.md or AGENTS.md in this folder</td>
 </tr>
 </tbody>
 </table>

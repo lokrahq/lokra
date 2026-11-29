@@ -89,7 +89,7 @@ Put `lokra check --strict` in CI and the build fails when someone adds a column 
 - Every INSERT, UPDATE and DELETE is dry-run and shown with the rows it would change, before
   and after. Approve it in the terminal, the local dashboard, Slack or Lokra Cloud. Small writes
   can run on their own, deletes can need two people, and `lokra undo` puts the rows back for
-  7 days.
+  7 days. An agent that has moved on can have Lokra run its write the moment it's approved.
 - `lokra pause support-bot` refuses the agent's requests, blocks its database login and ends
   its sessions. `lokra revoke-token` kills one leaked token.
 - `lokra exposure` lists whose data an agent read or changed, `lokra report` flags probing and

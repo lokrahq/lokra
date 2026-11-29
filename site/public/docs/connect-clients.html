@@ -51,6 +51,7 @@
 
 <div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>  ✓ support-bot logs in to app and can read 3 tables
   ✓ Added lokra-support-bot to .mcp.json for Claude Code
+  ✓ Told the agent to use lokra-support-bot in CLAUDE.md
 
   Next: Start Claude Code in this folder and allow lokra-support-bot when it asks.
   Then ask it: "What tables can you see?"
@@ -238,6 +239,45 @@
 </tbody>
 </table>
 <p>Pass <code>--no-check</code> to skip the login and write the config anyway, for example when the database is only reachable from another network.</p>
+<h2 id="what-the-agent-is-told">What the agent is told<a class="anchor" href="#what-the-agent-is-told" title="Permanent link">#</a></h2>
+<p>An agent knows Lokra is there from three things: the server's tools in its tool list, the instructions Lokra sends when the client connects, and the <code>next_step</code> that comes back from each write. None of that tells it to use Lokra <em>instead of</em> another way in, so <code>lokra connect</code> also adds a short section to the project file the agent reads its standing instructions from:</p>
+<table>
+<thead>
+<tr>
+<th>Client</th>
+<th>File, in this folder</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Code</td>
+<td><code>CLAUDE.md</code></td>
+</tr>
+<tr>
+<td>Cursor, VS Code, Windsurf</td>
+<td><code>AGENTS.md</code></td>
+</tr>
+<tr>
+<td>Claude Desktop</td>
+<td>none, since it has no project folder</td>
+</tr>
+</tbody>
+</table>
+<div class="hl" data-lang="markdown"><div class="code-head"><span>CLAUDE.md</span></div><pre><span></span><code>&lt;!-- lokra:lokra-support-bot --&gt;
+<span class="t-gu">## Database access</span>
+
+This project's database is reached through the <span class="t-sb">`lokra-support-bot`</span> MCP server. Use its tools for every read and write. Don't connect with psql, <span class="t-sb">`DATABASE_URL`</span> or a database driver directly.
+
+<span class="t-k">-</span><span class="t-w"> </span>Call <span class="t-sb">`whoami`</span> first. It says what you can read and change, and where writes get approved.
+<span class="t-k">-</span><span class="t-w"> </span>Change data with <span class="t-sb">`propose_write`</span>, which dry-runs the statement first. When it returns <span class="t-sb">`pending`</span>, tell the user where to approve it (its <span class="t-sb">`next_step`</span> says), carry on with other work, and call <span class="t-sb">`write_status`</span> with <span class="t-sb">`wait_seconds`</span> to wait for the decision. Once it is approved, call <span class="t-sb">`execute_write`</span>.
+<span class="t-k">-</span><span class="t-w"> </span>Schema changes such as <span class="t-sb">`CREATE`</span>, <span class="t-sb">`ALTER`</span> and <span class="t-sb">`DROP`</span> are refused. Put them in a migration file for review.
+&lt;!-- /lokra:lokra-support-bot --&gt;
+</code></pre></div>
+
+<p>Lokra adds the section after anything already in the file and changes nothing else. Running <code>lokra connect</code> again updates the section between its markers, so it stays in step with the policy: a read-only agent is told it can only read, and an agent with <a href="/docs/approvals#run-writes-when-they-are-approved"><code>run_when_approved</code></a> is told Lokra runs approved writes itself. Pass <code>--no-instructions</code> to leave the file alone.</p>
+<blockquote class="callout warning">
+<p><strong>Warning:</strong> The section is advice to the model, not a control. A coding agent that also has a shell can reach the database any way it holds credentials for, and Lokra never sees that. Keep the database password out of the agent's environment and out of files it can read, such as <code>.env</code>, so Lokra's tools are its only way in.</p>
+</blockquote>
 <h2 id="existing-entries-and-other-servers">Existing entries and other servers<a class="anchor" href="#existing-entries-and-other-servers" title="Permanent link">#</a></h2>
 <p>Lokra adds or updates one server and keeps everything else in the file, including other MCP servers. It writes to a temporary file and renames it into place, keeping the file's permissions. The file is rewritten with two-space indentation.</p>
 <table>
@@ -312,6 +352,10 @@
 <td><code>--force</code></td>
 <td>Replace a server of the same name that is not Lokra.</td>
 </tr>
+<tr>
+<td><code>--no-instructions</code></td>
+<td>Don't add the database section to <code>CLAUDE.md</code> or <code>AGENTS.md</code>. See <a href="#what-the-agent-is-told">what the agent is told</a>.</td>
+</tr>
 </tbody>
 </table>
 <p>The global <code>--config</code> and <code>--home</code> options go before the command, for example <code>lokra --config ./policies.yaml connect</code>. The <a href="/docs/cli#lokra-connect">CLI reference</a> lists them all.</p>
@@ -364,7 +408,7 @@ lokra<span class="t-w"> </span>connect<span class="t-w"> </span>ops-bot
     <nav class="docs-pager" aria-label="Pages"><a class="prev" href="/docs/approvals"><span>Previous</span>Approve writes</a><a class="next" href="/docs/customer-agents"><span>Next</span>Agents for your customers</a></nav>
     <p class="docs-edit"><a href="https://github.com/lokrahq/lokra/edit/main/site/docs/connect-clients.md">Edit this page on GitHub</a></p>
   </main>
-  <aside class="docs-toc"><p>On this page</p><ul><li><a href="#connect-in-one-command">Connect in one command</a></li><li><a href="#supported-clients">Supported clients</a></li><li><a href="#what-lokra-writes">What Lokra writes</a></li><li><a href="#the-login-check">The login check</a></li><li><a href="#existing-entries-and-other-servers">Existing entries and other servers</a></li><li><a href="#flags">Flags</a></li><li><a href="#any-other-mcp-client">Any other MCP client</a></li><li><a href="#connect-over-http">Connect over HTTP</a></li><li><a href="#next-steps">Next steps</a></li></ul></aside>
+  <aside class="docs-toc"><p>On this page</p><ul><li><a href="#connect-in-one-command">Connect in one command</a></li><li><a href="#supported-clients">Supported clients</a></li><li><a href="#what-lokra-writes">What Lokra writes</a></li><li><a href="#the-login-check">The login check</a></li><li><a href="#what-the-agent-is-told">What the agent is told</a></li><li><a href="#existing-entries-and-other-servers">Existing entries and other servers</a></li><li><a href="#flags">Flags</a></li><li><a href="#any-other-mcp-client">Any other MCP client</a></li><li><a href="#connect-over-http">Connect over HTTP</a></li><li><a href="#next-steps">Next steps</a></li></ul></aside>
 </div>
 <footer>
   <div class="wrap">

@@ -3,7 +3,7 @@
 #
 #   curl -fsSL https://lokra.dev/install.sh | sh
 #
-# LOKRA_VERSION=0.8.5 installs that release instead of the latest one.
+# LOKRA_VERSION=0.8.6 installs that release instead of the latest one.
 # LOKRA_BIN_DIR puts the lokra command somewhere other than ~/.local/bin.
 set -eu
 

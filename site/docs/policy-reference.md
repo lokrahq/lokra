@@ -22,6 +22,7 @@ Lokra keeps its state in a folder next to the policy called `.lokra`, unless you
 | `agents` | mapping of agent name to [agent settings](#agent-keys) | none | The agents Lokra serves. |
 | `masking` | mapping | no masking | Column rules and value detectors, applied to every agent. See [masking](#masking). |
 | `approval_ttl_seconds` | whole number | `3600` | Seconds an approved write stays executable, counted from its final approval. After that it expires. |
+| `pending_ttl_seconds` | whole number, more than 0 | `86400` | Seconds a write waits for a decision, counted from when it was proposed. After that it expires and the agent has to propose it again. |
 | `require_purpose` | true or false | `false` | When true, every request's token must carry a declared purpose of use, or it is refused. |
 | `slack` | mapping | none | Channel and approvers for `lokra slack`. See [slack](#slack). |
 | `issuers` | mapping | none | Apps that may sign their own agent tokens. See [issuers](#issuers). |
@@ -105,6 +106,7 @@ The lock applies to every table in the agent's `read` or `write` that has the co
       auto_max_rows: 5
       auto_statements: [update]
       two_people: [delete]
+      run_when_approved: true
 ```
 
 | Key | Type | Default | Meaning |
@@ -112,6 +114,7 @@ The lock applies to every table in the agent's `read` or `write` that has the co
 | `auto_max_rows` | whole number, 0 or more | not set | Writes whose dry run changes this many rows or fewer are approved by policy. Not set means every write needs a person. |
 | `auto_statements` | list of `insert`, `update`, `delete`, or a single one | `[insert, update]` | Statements `auto_max_rows` applies to. |
 | `two_people` | list of `insert`, `update`, `delete`, or a single one | none | Statements that need two different people. They are never approved by policy. |
+| `run_when_approved` | `true` or `false` | `false` | Lokra runs the write as soon as it is approved, instead of waiting for the agent to call `execute_write`. A write the policy approves runs inside `propose_write`. See [run writes when they are approved](/docs/approvals#run-writes-when-they-are-approved). |
 
 Statement names are not case-sensitive. See [approval rules](/docs/approvals#approval-rules).
 
@@ -244,11 +247,13 @@ Lokra checks the file each time a command loads it, and prints the first problem
 | `support-bot: max_rows should be a whole number, 1 or more` | `max_rows` is 0, negative, a decimal or text. `rate_limit` has the same check, with 0 meaning no limit. |
 | `masking rule for card: unknown strategy 'last0'; use redact, last4 (any last1 or more), year_only, hash or none` | A masking strategy Lokra does not know. `last0` is refused because it would show the whole value. |
 | `agents ops-bot and ops_bot would share the database role lokra_ops_bot; rename one` | Two agent names that differ only in case or punctuation. |
-| `support-bot: approval should look like approval: {auto_max_rows: 5, auto_statements: [insert, update], two_people: [delete]}` | `approval` is not a mapping. |
-| `support-bot: unknown approval setting auto; it should look like approval: {…}` | A key under `approval` other than the three above. |
+| `support-bot: approval should look like approval: {auto_max_rows: 5, auto_statements: [insert, update], two_people: [delete], run_when_approved: true}` | `approval` is not a mapping. |
+| `support-bot: unknown approval setting auto; it should look like approval: {…}` | A key under `approval` other than the four above. |
+| `support-bot: approval run_when_approved should be true or false` | `run_when_approved` holds text or a number. |
 | `support-bot: approval auto_max_rows should be a whole number of rows, 0 or more` | `auto_max_rows` is negative, a decimal, text or `true`. |
 | `support-bot: approval two_people can only list insert, update and delete` | Another statement name in `auto_statements` or `two_people`. The message names the key. |
 | `slack should look like: slack: {channel: C0123ABCD, approvers: [U0123ABCD]}` | `slack` is not a mapping. |
+| `pending_ttl_seconds should be a whole number of seconds, more than 0` | `pending_ttl_seconds` is 0, negative, a decimal, text or `true`. |
 | `invalid literal for int() with base 10: 'lots'` | `port` or `approval_ttl_seconds` holds text. |
 
 Some problems only show up when a command uses that part of the policy:

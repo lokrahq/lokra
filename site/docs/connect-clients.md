@@ -17,6 +17,7 @@ lokra connect
 ```text
   ✓ support-bot logs in to app and can read 3 tables
   ✓ Added lokra-support-bot to .mcp.json for Claude Code
+  ✓ Told the agent to use lokra-support-bot in CLAUDE.md
 
   Next: Start Claude Code in this folder and allow lokra-support-bot when it asks.
   Then ask it: "What tables can you see?"
@@ -146,6 +147,32 @@ This catches the common problems before you switch to the client. The check conn
 
 Pass `--no-check` to skip the login and write the config anyway, for example when the database is only reachable from another network.
 
+## What the agent is told
+
+An agent knows Lokra is there from three things: the server's tools in its tool list, the instructions Lokra sends when the client connects, and the `next_step` that comes back from each write. None of that tells it to use Lokra *instead of* another way in, so `lokra connect` also adds a short section to the project file the agent reads its standing instructions from:
+
+| Client | File, in this folder |
+|---|---|
+| Claude Code | `CLAUDE.md` |
+| Cursor, VS Code, Windsurf | `AGENTS.md` |
+| Claude Desktop | none, since it has no project folder |
+
+```markdown CLAUDE.md
+<!-- lokra:lokra-support-bot -->
+## Database access
+
+This project's database is reached through the `lokra-support-bot` MCP server. Use its tools for every read and write. Don't connect with psql, `DATABASE_URL` or a database driver directly.
+
+- Call `whoami` first. It says what you can read and change, and where writes get approved.
+- Change data with `propose_write`, which dry-runs the statement first. When it returns `pending`, tell the user where to approve it (its `next_step` says), carry on with other work, and call `write_status` with `wait_seconds` to wait for the decision. Once it is approved, call `execute_write`.
+- Schema changes such as `CREATE`, `ALTER` and `DROP` are refused. Put them in a migration file for review.
+<!-- /lokra:lokra-support-bot -->
+```
+
+Lokra adds the section after anything already in the file and changes nothing else. Running `lokra connect` again updates the section between its markers, so it stays in step with the policy: a read-only agent is told it can only read, and an agent with [`run_when_approved`](/docs/approvals#run-writes-when-they-are-approved) is told Lokra runs approved writes itself. Pass `--no-instructions` to leave the file alone.
+
+> **Warning:** The section is advice to the model, not a control. A coding agent that also has a shell can reach the database any way it holds credentials for, and Lokra never sees that. Keep the database password out of the agent's environment and out of files it can read, such as `.env`, so Lokra's tools are its only way in.
+
 ## Existing entries and other servers
 
 Lokra adds or updates one server and keeps everything else in the file, including other MCP servers. It writes to a temporary file and renames it into place, keeping the file's permissions. The file is rewritten with two-space indentation.
@@ -172,6 +199,7 @@ Lokra recognises its own entry by its arguments: a server whose `args` contain b
 | `--print` | Print the config entry instead of writing it. Skips the login check. |
 | `--no-check` | Skip logging in as the agent. |
 | `--force` | Replace a server of the same name that is not Lokra. |
+| `--no-instructions` | Don't add the database section to `CLAUDE.md` or `AGENTS.md`. See [what the agent is told](#what-the-agent-is-told). |
 
 The global `--config` and `--home` options go before the command, for example `lokra --config ./policies.yaml connect`. The [CLI reference](/docs/cli#lokra-connect) lists them all.
 

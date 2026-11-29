@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import secrets
 import time
+from contextlib import contextmanager
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -23,6 +25,38 @@ from .masking import Masker
 
 class GatewayError(Exception):
     pass
+
+
+MAX_WAIT_SECONDS = 60
+RUN_LOCK_SECONDS = 300
+
+
+def status_of(cfg: Config, record: dict, now: float | None = None) -> str:
+    """A write's status now: one left waiting, or left approved but not run, for too long has expired."""
+    now = time.time() if now is None else now
+    status = record["status"]
+    if status == "pending" and now - record.get("created_at", now) > cfg.pending_ttl_seconds:
+        return "expired"
+    if status == "approved" and now - record.get("approved_at", now) > cfg.approval_ttl_seconds:
+        return "expired"
+    return status
+
+
+def changed_at(cfg: Config, record: dict) -> float:
+    """When a write last changed, counting the moment it expired, which nothing writes down."""
+    times = [record.get(k) or 0 for k in ("created_at", "approved_at", "denied_at", "executed_at")]
+    if status_of(cfg, record) == "expired" and record["status"] in ("pending", "approved"):
+        times.append((record.get("created_at") or 0) + cfg.pending_ttl_seconds if record["status"] == "pending"
+                     else (record.get("approved_at") or 0) + cfg.approval_ttl_seconds)
+    return max(times)
+
+
+def _duration(seconds: int) -> str:
+    if seconds % 3600 == 0:
+        hours = seconds // 3600
+        return f"{hours} hour" + ("" if hours == 1 else "s")
+    minutes = max(1, round(seconds / 60))
+    return f"{minutes} minute" + ("" if minutes == 1 else "s")
 
 
 def _jsonable(v: Any) -> Any:
@@ -125,6 +159,18 @@ class Gateway:
                "max_rows": agent.max_rows}
         if claims.get("rows") is not None:
             out["rows"] = agent.rows.describe(claims["rows"])
+        if agent.write:
+            rule = agent.approval
+            allowed = {op for ops in agent.write.values() for op in ops}
+            auto = [s for s in rule.auto_statements if s in allowed and s not in rule.two_people]
+            out["writes"] = {
+                "approved_in": self._places(),
+                "approved_by_policy": (f"{', '.join(auto)} changing up to {rule.auto_max_rows} row(s)"
+                                       if rule.auto_max_rows is not None and auto else None),
+                "two_people": list(rule.two_people),
+                "run_when_approved": rule.run_when_approved,
+                "waits_up_to": _duration(self.cfg.pending_ttl_seconds),
+            }
         return out
 
     def list_tables(self) -> dict:
@@ -226,34 +272,58 @@ class Gateway:
         if auto:
             self.ledger.append({**base, "event": "write_approved", "write_id": write_id,
                                 "decided_by": record["approved_by"]})
+            if rule.run_when_approved:
+                done = self._run(record, agent, base)
+                return {**done, "approvals_needed": 0,
+                        "next_step": f"Approved by policy and run: it changed {done['affected_rows']} row(s)."}
             next_step = (f"Approved by policy: it changes {would_affect} row(s), within this agent's limit of "
                          f"{rule.auto_max_rows}. Call execute_write with this write_id now.")
-        elif needed > 1:
-            next_step = (f"Two different people must approve this, for example with `lokra approve {write_id}`. "
-                         f"Then call execute_write with this write_id.")
         else:
-            next_step = (f"A human must approve this with `lokra approve {write_id}`. "
-                         f"Then call execute_write with this write_id.")
+            next_step = self._waiting(write_id, needed, rule.run_when_approved)
         out = {"write_id": write_id, "status": record["status"], "would_affect_rows": would_affect,
                "approvals_needed": 0 if auto else needed, "warnings": checked.warnings, "next_step": next_step}
         if preview:
             out["preview"] = preview
         return out
 
-    def write_status(self, write_id: str) -> dict:
+    def _places(self, write_id: str = "<write_id>") -> list[str]:
+        """Where people approve writes for this gate: Slack and Lokra Cloud when set up, the terminal always."""
+        return ((["in Slack"] if self.cfg.slack_channel else []) +
+                (["in Lokra Cloud"] if (self.cfg.home / "cloud.json").exists() else []) +
+                [f"with `lokra approve {write_id}`"])
+
+    def _waiting(self, write_id: str, needed: int, runs: bool) -> str:
+        """Where the write is waiting and what the agent should do meanwhile, in words it can pass on."""
+        places = self._places(write_id)
+        where = places[0] if len(places) == 1 else ", ".join(places[:-1]) + " or " + places[-1]
+        who = "two different people" if needed > 1 else "a person"
+        then = ("Lokra runs it as soon as it is approved." if runs
+                else "Once it is approved, call execute_write with this write_id.")
+        return (f"Waiting for {who} to approve it {where}. {then} Tell the user it is waiting and carry on with "
+                f"other work; call write_status with wait_seconds (up to {MAX_WAIT_SECONDS}) to wait for the "
+                f"decision. It expires if nobody decides within {_duration(self.cfg.pending_ttl_seconds)}.")
+
+    def write_status(self, write_id: str, wait_seconds: int = 0) -> dict:
         claims, agent = self._identity("write_status")
+        if isinstance(wait_seconds, bool) or not isinstance(wait_seconds, int) or not 0 <= wait_seconds <= MAX_WAIT_SECONDS:
+            raise GatewayError(f"wait_seconds should be a whole number from 0 to {MAX_WAIT_SECONDS}")
         record = _load_pending(self.cfg, write_id)
         if record["agent"] != agent.name or not self._same_rows(record, claims):
             raise GatewayError("unknown write_id")
-        if record["status"] == "approved" and time.time() - record.get("approved_at", 0) > self.cfg.approval_ttl_seconds:
-            record = {**record, "status": "expired"}
+        waiting = {"pending", "approved"} if agent.approval.run_when_approved else {"pending"}
+        deadline = time.monotonic() + wait_seconds
+        while status_of(self.cfg, record) in waiting and time.monotonic() < deadline:
+            time.sleep(max(0.0, min(1.0, deadline - time.monotonic())))
+            record = _load_pending(self.cfg, write_id)
         return self._describe(record)
 
     def _describe(self, record: dict) -> dict:
         out = {k: record[k] for k in ("id", "status", "statement", "tables", "reason", "on_behalf_of", "scope",
                                       "approved_by", "denied_by", "would_affect_rows", "affected_rows",
-                                      "warnings", "approvals_needed", "failure", "preview", "undone_by")
+                                      "warnings", "approvals_needed", "failure", "preview", "undo_until",
+                                      "undo_note", "undone_by")
                if record.get(k) is not None}
+        out["status"] = status_of(self.cfg, record)
         if record.get("approvals"):
             out["approvals"] = [a["by"] for a in record["approvals"]]
         out["sql"] = self.masker.scrub_text(record["sql"])
@@ -265,16 +335,51 @@ class Gateway:
         record = _load_pending(self.cfg, write_id)
         if record["agent"] != agent.name or not self._same_rows(record, claims):
             raise GatewayError("unknown write_id")
+        status = status_of(self.cfg, record)
         refusal = None
-        if record["status"] != "approved":
-            refusal = f"write {write_id} is '{record['status']}', not approved"
-        elif time.time() - record.get("approved_at", 0) > self.cfg.approval_ttl_seconds:
+        if status == "expired" and record["status"] == "approved":
             record["status"] = "expired"
             _save_pending(self.cfg, record)
             refusal = f"approval for {write_id} expired; propose it again"
+        elif status != "approved":
+            refusal = f"write {write_id} is '{status}', not approved"
         if refusal:
             self.ledger.append({**base, "event": "write_refused", "write_id": write_id, "reason": refusal})
             raise GatewayError(refusal)
+        return self._run(record, agent, base)
+
+    def run_approved(self, record: dict) -> dict:
+        """Run a write as soon as it is approved, for an agent whose policy has run_when_approved."""
+        agent = self.cfg.agent(record["agent"])
+        base = {"agent": agent.name, "role": agent.role, "on_behalf_of": record.get("on_behalf_of"),
+                "token_id": record.get("token_id"), "tool": "run_when_approved",
+                "row_scope": record.get("row_scope", {})}
+        reason = controls.blocked(self.cfg, agent, record.get("token_id"))
+        if reason:
+            self.ledger.append({**base, "event": "write_refused", "write_id": record["id"],
+                                "reason": f"not run when approved: {reason}"})
+            return record
+        try:
+            self._run(record, agent, base)
+        except GatewayError as e:
+            record = _load_pending(self.cfg, record["id"])
+            if record["status"] == "failed" and not record.get("failure"):
+                record["failure"] = str(e)
+                _save_pending(self.cfg, record)
+            return record
+        return _load_pending(self.cfg, record["id"])
+
+    def _run(self, record: dict, agent: AgentPolicy, base: dict) -> dict:
+        """Run an approved write as the agent; it is rolled back if it would now change more rows than approved."""
+        write_id = record["id"]
+        with _running(self.cfg, write_id):
+            record = _load_pending(self.cfg, write_id)
+            if record["status"] != "approved":
+                raise GatewayError(f"write {write_id} is '{record['status']}', not approved")
+            return self._execute(record, agent, base)
+
+    def _execute(self, record: dict, agent: AgentPolicy, base: dict) -> dict:
+        write_id = record["id"]
         sqlcheck.check_write(record["sql"])
         approved_rows = record.get("would_affect_rows")
         try:
@@ -313,6 +418,30 @@ class Gateway:
         return {"write_id": write_id, **self._describe(record)}
 
 
+@contextmanager
+def _running(cfg: Config, write_id: str):
+    """Hold a write while it runs, so the agent and an approval cannot run it twice at once."""
+    lock = _pending_path(cfg, write_id).with_suffix(".run")
+    cfg.ensure_home()
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        try:
+            fresh = time.time() - lock.stat().st_mtime < RUN_LOCK_SECONDS
+        except FileNotFoundError:
+            fresh = False
+        if fresh:
+            raise GatewayError(f"write {write_id} is already running") from None
+        lock.unlink(missing_ok=True)
+        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    os.close(fd)
+    try:
+        yield
+    finally:
+        lock.unlink(missing_ok=True)
+
+
 def _pending_path(cfg: Config, write_id: str) -> Path:
     if not write_id.startswith("w_") or not write_id[2:].isalnum():
         raise GatewayError("invalid write_id")
@@ -320,10 +449,13 @@ def _pending_path(cfg: Config, write_id: str) -> Path:
 
 
 def _save_pending(cfg: Config, record: dict) -> None:
+    """Write through a temporary file, so a reader waiting on the write never sees half of it."""
     cfg.ensure_home()
     p = _pending_path(cfg, record["id"])
-    p.write_text(json.dumps(record, indent=2), encoding="utf-8")
-    p.chmod(0o600)
+    tmp = p.with_name(f"{p.stem}.{secrets.token_hex(4)}.tmp")
+    tmp.write_text(json.dumps(record, indent=2), encoding="utf-8")
+    tmp.chmod(0o600)
+    os.replace(tmp, p)
 
 
 def _load_pending(cfg: Config, write_id: str) -> dict:
@@ -376,8 +508,12 @@ def _person(by: str) -> str:
 def decide(cfg: Config, write_id: str, approve: bool, by: str) -> dict:
     """Record one person's decision. A write that needs two people stays pending after the first approval."""
     record = _load_pending(cfg, write_id)
-    if record["status"] != "pending":
-        raise GatewayError(f"write {write_id} is already '{record['status']}'")
+    status = status_of(cfg, record)
+    if status == "expired" and record["status"] == "pending":
+        raise GatewayError(f"write {write_id} expired after waiting {_duration(cfg.pending_ttl_seconds)} for a "
+                           f"decision; the agent has to propose it again")
+    if status != "pending":
+        raise GatewayError(f"write {write_id} is already '{status}'")
     entry = {"write_id": write_id, "agent": record["agent"], "on_behalf_of": record.get("on_behalf_of"),
              "decided_by": by}
     if record.get("row_scope") is not None:
@@ -399,4 +535,7 @@ def decide(cfg: Config, write_id: str, approve: bool, by: str) -> dict:
     _save_pending(cfg, record)
     Ledger(cfg.ledger_path, cfg.signing_key()).append(
         {"event": "write_approved" if approve else "write_denied", **entry})
+    agent = cfg.agents.get(record["agent"])
+    if approve and agent and agent.approval.run_when_approved:
+        return Gateway(cfg, None).run_approved(record)
     return record

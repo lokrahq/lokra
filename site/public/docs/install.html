@@ -84,7 +84,7 @@
 
 <p>The script picks the build for your system from the latest <a href="https://github.com/lokrahq/lokra/releases">GitHub release</a>, checks it against the release's <code>SHA256SUMS</code> and installs it in <code>~/.local/share/lokra</code>, with the <code>lokra</code> command in <code>~/.local/bin</code>. It stops without changing anything if the checksum does not match, or if <code>~/.local/bin/lokra</code> already exists from pipx or uv. <a href="https://lokra.dev/install.sh">Read the script</a> before you run it if you prefer.</p>
 <p>To install a particular release, or put the command somewhere else:</p>
-<div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>curl<span class="t-w"> </span>-fsSL<span class="t-w"> </span>https://lokra.dev/install.sh<span class="t-w"> </span><span class="t-p">|</span><span class="t-w"> </span><span class="t-nv">LOKRA_VERSION</span><span class="t-o">=</span><span class="t-m">0</span>.8.5<span class="t-w"> </span><span class="t-nv">LOKRA_BIN_DIR</span><span class="t-o">=</span><span class="t-s2">"</span><span class="t-nv">$HOME</span><span class="t-s2">/bin"</span><span class="t-w"> </span>sh
+<div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>curl<span class="t-w"> </span>-fsSL<span class="t-w"> </span>https://lokra.dev/install.sh<span class="t-w"> </span><span class="t-p">|</span><span class="t-w"> </span><span class="t-nv">LOKRA_VERSION</span><span class="t-o">=</span><span class="t-m">0</span>.8.6<span class="t-w"> </span><span class="t-nv">LOKRA_BIN_DIR</span><span class="t-o">=</span><span class="t-s2">"</span><span class="t-nv">$HOME</span><span class="t-s2">/bin"</span><span class="t-w"> </span>sh
 </code></pre></div>
 
 <h2 id="pipx">pipx<a class="anchor" href="#pipx" title="Permanent link">#</a></h2>
@@ -147,11 +147,11 @@
 <p>Lokra runs on Windows 10 and 11. Install it with <code>pipx install lokra</code> or <code>uv tool install lokra</code>, or unzip the Windows build and add its <code>lokra</code> folder to your PATH. <code>lokra connect</code> writes Claude Desktop's config to <code>%APPDATA%\Claude</code>. <code>lokra demo</code> needs Docker Desktop, or pass <code>--dsn</code> to use a Postgres you already have. The command examples in these docs use a Unix shell; in PowerShell, write <code>$env:LOKRA_TOKEN = "…"</code> instead of <code>export LOKRA_TOKEN=…</code>.</p>
 <h2 id="container-image">Container image<a class="anchor" href="#container-image" title="Permanent link">#</a></h2>
 <p>Each release is published for amd64 and arm64:</p>
-<div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>docker<span class="t-w"> </span>pull<span class="t-w"> </span>ghcr.io/lokrahq/lokra:0.8.5
+<div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>docker<span class="t-w"> </span>pull<span class="t-w"> </span>ghcr.io/lokrahq/lokra:0.8.6
 </code></pre></div>
 
-<p>Tags: an exact version such as <code>0.8.5</code>, the minor line such as <code>0.8</code>, and <code>latest</code>. The image runs <code>lokra serve --http</code> on port 8787 as a non-root user, reads <code>policies.yaml</code> from <code>/work</code> and keeps its state in <code>/work/.lokra</code>. Any other command works by naming it:</p>
-<div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>docker<span class="t-w"> </span>run<span class="t-w"> </span>--rm<span class="t-w"> </span>--user<span class="t-w"> </span><span class="t-s2">"</span><span class="t-k">$(</span>id<span class="t-w"> </span>-u<span class="t-k">)</span><span class="t-s2">:</span><span class="t-k">$(</span>id<span class="t-w"> </span>-g<span class="t-k">)</span><span class="t-s2">"</span><span class="t-w"> </span>-v<span class="t-w"> </span><span class="t-s2">"</span><span class="t-nv">$PWD</span><span class="t-s2">:/work"</span><span class="t-w"> </span>ghcr.io/lokrahq/lokra:0.8.5<span class="t-w"> </span>check<span class="t-w"> </span>--dsn<span class="t-w"> </span><span class="t-s2">"postgresql://..."</span>
+<p>Tags: an exact version such as <code>0.8.6</code>, the minor line such as <code>0.8</code>, and <code>latest</code>. The image runs <code>lokra serve --http</code> on port 8787 as a non-root user, reads <code>policies.yaml</code> from <code>/work</code> and keeps its state in <code>/work/.lokra</code>. Any other command works by naming it:</p>
+<div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>docker<span class="t-w"> </span>run<span class="t-w"> </span>--rm<span class="t-w"> </span>--user<span class="t-w"> </span><span class="t-s2">"</span><span class="t-k">$(</span>id<span class="t-w"> </span>-u<span class="t-k">)</span><span class="t-s2">:</span><span class="t-k">$(</span>id<span class="t-w"> </span>-g<span class="t-k">)</span><span class="t-s2">"</span><span class="t-w"> </span>-v<span class="t-w"> </span><span class="t-s2">"</span><span class="t-nv">$PWD</span><span class="t-s2">:/work"</span><span class="t-w"> </span>ghcr.io/lokrahq/lokra:0.8.6<span class="t-w"> </span>check<span class="t-w"> </span>--dsn<span class="t-w"> </span><span class="t-s2">"postgresql://..."</span>
 </code></pre></div>
 
 <p><a href="/docs/production#run-in-a-container">Run in production</a> covers volumes, networking and compose files.</p>
@@ -168,7 +168,7 @@ docker<span class="t-w"> </span>compose<span class="t-w"> </span>up<span class="
 <div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>lokra<span class="t-w"> </span>--version
 </code></pre></div>
 
-<div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>lokra 0.8.5
+<div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>lokra 0.8.6
 </code></pre></div>
 
 <p>Run <code>lokra</code> with no command to see a short welcome screen with the main commands.</p>

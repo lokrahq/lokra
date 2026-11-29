@@ -64,6 +64,56 @@ def client(name: str, cwd: Path | None = None) -> Client:
     raise ConnectError(f"unknown client '{name}', expected one of: {', '.join(CLIENTS)}")
 
 
+INSTRUCTION_FILES = {"claude-code": "CLAUDE.md", "cursor": "AGENTS.md", "vscode": "AGENTS.md", "windsurf": "AGENTS.md"}
+
+
+def instructions_file(name: str, cwd: Path | None = None) -> Path | None:
+    """The project file the client's agent reads standing instructions from, if it reads one."""
+    filename = INSTRUCTION_FILES.get(name)
+    return (cwd or Path.cwd()) / filename if filename else None
+
+
+def instructions(server: str, agent: AgentPolicy) -> str:
+    """Tell the agent to reach the database through Lokra, and how to behave while a write waits."""
+    lines = [f"<!-- lokra:{server} -->", "## Database access", "",
+             f"This project's database is reached through the `{server}` MCP server. Use its tools for every read "
+             "and write. Don't connect with psql, `DATABASE_URL` or a database driver directly.", "",
+             "- Call `whoami` first. It says what you can read and change, and where writes get approved."]
+    if agent.write:
+        then = ("Lokra runs it as soon as it is approved, so `write_status` shows the result."
+                if agent.approval.run_when_approved else "Once it is approved, call `execute_write`.")
+        lines += ["- Change data with `propose_write`, which dry-runs the statement first. When it returns "
+                  "`pending`, tell the user where to approve it (its `next_step` says), carry on with other work, "
+                  f"and call `write_status` with `wait_seconds` to wait for the decision. {then}"]
+    else:
+        lines += ["- This agent can only read. Ask the user to make any change to the data."]
+    lines += ["- Schema changes such as `CREATE`, `ALTER` and `DROP` are refused. Put them in a migration file "
+              "for review.", f"<!-- /lokra:{server} -->"]
+    return "\n".join(lines) + "\n"
+
+
+def write_instructions(path: Path, server: str, block: str) -> str:
+    """Add or refresh this server's section in the file, leaving everything else in it as it was."""
+    start, end = f"<!-- lokra:{server} -->", f"<!-- /lokra:{server} -->"
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    if start in text and end in text.split(start, 1)[1]:
+        before, rest = text.split(start, 1)
+        after = rest.split(end, 1)[1].lstrip("\n")
+        new = before + block + ("\n" + after if after else "")
+        if new == text:
+            return "unchanged"
+        status = "updated"
+    else:
+        new = (text.rstrip("\n") + "\n\n" if text.strip() else "") + block
+        status = "added"
+    tmp = path.with_name(path.name + ".lokra-tmp")
+    tmp.write_text(new, encoding="utf-8")
+    if path.exists():
+        shutil.copymode(path, tmp)
+    os.replace(tmp, path)
+    return status
+
+
 def lokra_command() -> list[str]:
     """How a GUI app, which does not see your shell's PATH, should start this lokra."""
     if getattr(sys, "frozen", False):

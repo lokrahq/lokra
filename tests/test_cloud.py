@@ -134,3 +134,18 @@ def test_row_values_and_record_keys_stay_on_the_gate(cfg):
     last = sent["events"][-1]
     assert last["row_scope"] == {"account_id": ["42"]} and "keys" not in last and "hash" in last
     assert "row-value" not in json.dumps(sent) and '["7"]' not in json.dumps(sent)
+
+
+def test_a_write_that_expired_unnoticed_reaches_the_cloud_as_expired(cfg):
+    _save_pending(cfg, {"id": "w_cafe0002", "status": "pending", "agent": "ops-bot", "on_behalf_of": "sam",
+                        "sql": "UPDATE orders SET status = 'y'", "reason": "old", "statement": "update",
+                        "tables": ["orders"], "would_affect_rows": 1, "warnings": [],
+                        "created_at": time.time() - cfg.pending_ttl_seconds - 60, "token_id": "t"})
+    _save_pending(cfg, {"id": "w_cafe0003", "status": "pending", "agent": "ops-bot", "on_behalf_of": "sam",
+                        "sql": "UPDATE orders SET status = 'z'", "reason": "ancient", "statement": "update",
+                        "tables": ["orders"], "would_affect_rows": 1, "warnings": [],
+                        "created_at": time.time() - cfg.pending_ttl_seconds - 2 * 86400, "token_id": "t"})
+    cloud = FakeCloud()
+    CloudSync(cfg, "http://cloud.test/", "lkg_x", post=cloud).sync_once()
+    statuses = {w["id"]: w["status"] for w in cloud.sent[0]["writes"]}
+    assert statuses == {"w_cafe0001": "pending", "w_cafe0002": "expired"}

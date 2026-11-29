@@ -188,7 +188,7 @@ journalctl<span class="t-w"> </span>-u<span class="t-w"> </span>lokra-cloud<span
 <div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>docker<span class="t-w"> </span>run<span class="t-w"> </span>-d<span class="t-w"> </span>--name<span class="t-w"> </span>lokra-cloud<span class="t-w"> </span>--restart<span class="t-w"> </span>unless-stopped<span class="t-w"> </span><span class="t-se">\</span>
 <span class="t-w">  </span>--user<span class="t-w"> </span><span class="t-s2">"</span><span class="t-k">$(</span>id<span class="t-w"> </span>-u<span class="t-k">)</span><span class="t-s2">:</span><span class="t-k">$(</span>id<span class="t-w"> </span>-g<span class="t-k">)</span><span class="t-s2">"</span><span class="t-w"> </span>-v<span class="t-w"> </span><span class="t-s2">"</span><span class="t-nv">$PWD</span><span class="t-s2">:/work"</span><span class="t-w"> </span><span class="t-se">\</span>
 <span class="t-w">  </span>--env-file<span class="t-w"> </span>/etc/lokra/cloud.env<span class="t-w"> </span><span class="t-se">\</span>
-<span class="t-w">  </span>ghcr.io/lokrahq/lokra:0.8.5<span class="t-w"> </span>cloud
+<span class="t-w">  </span>ghcr.io/lokrahq/lokra:0.8.6<span class="t-w"> </span>cloud
 </code></pre></div>
 
 <p>The database host in <code>LOKRA_ADMIN_DSN</code> has to be reachable from inside the container, so not <code>127.0.0.1</code>. Follow the output with <code>docker logs -f lokra-cloud</code>.</p>

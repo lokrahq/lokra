@@ -87,6 +87,12 @@
 <td>Seconds an approved write stays executable, counted from its final approval. After that it expires.</td>
 </tr>
 <tr>
+<td><code>pending_ttl_seconds</code></td>
+<td>whole number, more than 0</td>
+<td><code>86400</code></td>
+<td>Seconds a write waits for a decision, counted from when it was proposed. After that it expires and the agent has to propose it again.</td>
+</tr>
+<tr>
 <td><code>require_purpose</code></td>
 <td>true or false</td>
 <td><code>false</code></td>
@@ -283,6 +289,7 @@
 <span class="t-w">      </span><span class="t-nt">auto_max_rows</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">5</span>
 <span class="t-w">      </span><span class="t-nt">auto_statements</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p t-p-Indicator">[</span><span class="t-nv">update</span><span class="t-p t-p-Indicator">]</span>
 <span class="t-w">      </span><span class="t-nt">two_people</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-p t-p-Indicator">[</span><span class="t-nv">delete</span><span class="t-p t-p-Indicator">]</span>
+<span class="t-w">      </span><span class="t-nt">run_when_approved</span><span class="t-p">:</span><span class="t-w"> </span><span class="t-l t-l-Scalar t-l-Scalar-Plain">true</span>
 </code></pre></div>
 
 <table>
@@ -312,6 +319,12 @@
 <td>list of <code>insert</code>, <code>update</code>, <code>delete</code>, or a single one</td>
 <td>none</td>
 <td>Statements that need two different people. They are never approved by policy.</td>
+</tr>
+<tr>
+<td><code>run_when_approved</code></td>
+<td><code>true</code> or <code>false</code></td>
+<td><code>false</code></td>
+<td>Lokra runs the write as soon as it is approved, instead of waiting for the agent to call <code>execute_write</code>. A write the policy approves runs inside <code>propose_write</code>. See <a href="/docs/approvals#run-writes-when-they-are-approved">run writes when they are approved</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -585,12 +598,16 @@
 <td>Two agent names that differ only in case or punctuation.</td>
 </tr>
 <tr>
-<td><code>support-bot: approval should look like approval: {auto_max_rows: 5, auto_statements: [insert, update], two_people: [delete]}</code></td>
+<td><code>support-bot: approval should look like approval: {auto_max_rows: 5, auto_statements: [insert, update], two_people: [delete], run_when_approved: true}</code></td>
 <td><code>approval</code> is not a mapping.</td>
 </tr>
 <tr>
 <td><code>support-bot: unknown approval setting auto; it should look like approval: {…}</code></td>
-<td>A key under <code>approval</code> other than the three above.</td>
+<td>A key under <code>approval</code> other than the four above.</td>
+</tr>
+<tr>
+<td><code>support-bot: approval run_when_approved should be true or false</code></td>
+<td><code>run_when_approved</code> holds text or a number.</td>
 </tr>
 <tr>
 <td><code>support-bot: approval auto_max_rows should be a whole number of rows, 0 or more</code></td>
@@ -603,6 +620,10 @@
 <tr>
 <td><code>slack should look like: slack: {channel: C0123ABCD, approvers: [U0123ABCD]}</code></td>
 <td><code>slack</code> is not a mapping.</td>
+</tr>
+<tr>
+<td><code>pending_ttl_seconds should be a whole number of seconds, more than 0</code></td>
+<td><code>pending_ttl_seconds</code> is 0, negative, a decimal, text or <code>true</code>.</td>
 </tr>
 <tr>
 <td><code>invalid literal for int() with base 10: 'lots'</code></td>

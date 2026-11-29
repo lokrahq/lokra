@@ -157,3 +157,40 @@ def test_rows_flag_is_refused_for_a_fixed_lock(project, capsys):
     conf = _policy(project)
     assert _connect(conf, "--rows", "42") == 1
     assert "per_request" in capsys.readouterr().err
+
+
+WRITER = """
+agents:
+  ticket-bot:
+    read: {orders: "*"}
+    write: {orders: [update]}
+    approval: {run_when_approved: true}
+"""
+
+
+def test_tells_the_agent_to_use_lokra_in_claude_md_and_keeps_the_rest(project, capsys):
+    notes = Path("CLAUDE.md")
+    notes.write_text("# Project\n\nRun tests with make test.\n")
+    assert _connect(_policy(project, WRITER)) == 0
+    text = notes.read_text()
+    assert text.startswith("# Project\n\nRun tests with make test.\n\n<!-- lokra:lokra-ticket-bot -->")
+    assert "reached through the `lokra-ticket-bot` MCP server" in text and "Don't connect with psql" in text
+    assert "Lokra runs it as soon as it is approved" in text and "migration file" in text
+    assert "Told the agent to use lokra-ticket-bot in CLAUDE.md" in capsys.readouterr().out
+    assert _connect(_policy(project, WRITER)) == 0
+    assert notes.read_text() == text and "CLAUDE.md already tells the agent" in capsys.readouterr().out
+    notes.write_text(text + "\nMore notes.\n")
+    assert _connect(_policy(project, ONE)) == 0
+    both = notes.read_text()
+    assert "<!-- lokra:lokra-app-reader -->" in both and "This agent can only read" in both
+    assert both.count("<!-- lokra:lokra-ticket-bot -->") == 1 and both.rstrip().endswith("<!-- /lokra:lokra-app-reader -->")
+    assert "More notes." in both
+
+
+def test_instructions_go_to_agents_md_or_nowhere(project):
+    assert _connect(_policy(project, ONE), "--client", "cursor") == 0
+    assert "lokra-app-reader" in Path("AGENTS.md").read_text() and not Path("CLAUDE.md").exists()
+    Path("AGENTS.md").unlink()
+    assert _connect(_policy(project, ONE), "--no-instructions") == 0
+    assert not Path("CLAUDE.md").exists()
+    assert connect.instructions_file("claude-desktop") is None
