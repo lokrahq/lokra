@@ -38,7 +38,8 @@ locked-down identity instead, and puts these controls on every request:
    change more rows than were approved is rolled back, and an executed write can be undone for
    7 days.
 4. **Tamper-evident audit ledger, with reporting.** Every request is written to a hash-chained,
-   signed log, and `lokra report` turns it into a per-agent activity and risk summary.
+   signed log. `lokra report` turns it into a per-agent activity and risk summary, and
+   `lokra exposure` says whose data an agent touched: which customers and which records.
 5. **Purpose of use.** An agent's token can carry a declared purpose. The policy can require one
    (`require_purpose: true`) and limit which purposes an agent may use, and every request records it.
 
@@ -285,8 +286,8 @@ port 8787 with the `policies.yaml` in `/work`, and keeps its state (signing key,
 pending writes, ledger) in `/work/.lokra`, so mount a directory that persists:
 
 ```bash
-docker run -d --name lokra -p 8787:8787 --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/lokrahq/lokra:0.8.4
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/lokrahq/lokra:0.8.4 mint-token support-bot
+docker run -d --name lokra -p 8787:8787 --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/lokrahq/lokra:0.8.5
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/lokrahq/lokra:0.8.5 mint-token support-bot
 ```
 
 The database host in the policy has to be reachable from the container, so not `127.0.0.1`. Any

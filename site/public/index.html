@@ -7,20 +7,20 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css?v=f18517988e">
+<link rel="stylesheet" href="/styles.css?v=8451c0259a">
 <meta name="theme-color" content="#ffffff">
 <title>Lokra · Lock rows for AI agents</title>
-<meta name="description" content="Open-source MCP server between AI agents and Postgres. Database-enforced access, masking and human approval for writes.">
+<meta name="description" content="Open-source MCP gate between AI agents and Postgres: database-enforced row locks per agent or per customer, masking, row previews and undo for writes, and a signed ledger of whose data was touched.">
 <link rel="canonical" href="https://lokra.dev/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lokra.dev/">
 <meta property="og:title" content="Lokra · Lock rows for AI agents">
-<meta property="og:description" content="Database-enforced access, masking and approvals for AI agents on Postgres.">
+<meta property="og:description" content="Let AI agents write to Postgres without risking production: database-enforced row locks, masking, row previews, undo and a signed ledger.">
 <meta property="og:image" content="https://lokra.dev/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
-<script src="/site.js?v=5e7f027095" defer></script>
+<script src="/site.js?v=ad1f0d6aa1" defer></script>
 <link rel="alternate" type="text/markdown" href="/llms.txt">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Lokra","description":"Open-source MCP server between AI agents and Postgres: per-agent database roles, masking of sensitive identifiers, human approval for writes and a signed audit ledger.","url":"https://lokra.dev","applicationCategory":"SecurityApplication","operatingSystem":"Linux, macOS","softwareVersion":"0.8.4","license":"https://www.apache.org/licenses/LICENSE-2.0","codeRepository":"https://github.com/lokrahq/lokra","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Lokra","url":"https://lokra.dev","email":"hello@lokra.dev"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Lokra","description":"Open-source MCP gate between AI agents and Postgres: database roles and row-level security per agent or per customer, masking of sensitive identifiers, human approval with row previews and undo for writes, and a signed audit ledger that says whose data an agent touched.","url":"https://lokra.dev","applicationCategory":"SecurityApplication","operatingSystem":"Linux, macOS, Windows","softwareVersion":"0.8.5","license":"https://www.apache.org/licenses/LICENSE-2.0","codeRepository":"https://github.com/lokrahq/lokra","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Lokra","url":"https://lokra.dev","email":"hello@lokra.dev"}}</script>
 </head>
 <body>
 <div class="announce" data-announce>
@@ -33,24 +33,36 @@
   <a class="brand" href="/"><svg viewBox="21.5 26 57 48" aria-hidden="true"><path d="M33 54.5V46.5a17 17 0 0 1 34 0V54.5" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="M25 70.5H75" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg><span>lokra</span></a>
   <nav class="links">
     <a class="hide-sm" href="/docs/">Docs</a>
-    <a class="hide-sm" href="https://github.com/lokrahq/lokra/blob/main/SECURITY.md">Security</a>
+    <a class="hide-sm" href="https://cloud.lokra.dev">Cloud</a>
+    <a class="hide-sm" href="/docs/security-model">Security</a>
     <a class="gh" href="https://github.com/lokrahq/lokra"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
   </nav>
 </header>
 <main class="wrap">
   <section class="hero">
-    <a class="pill" href="https://github.com/lokrahq/lokra"><b>Open-source MCP server for Postgres</b><span>Star on GitHub &rsaquo;</span></a>
-    <h1>Lock rows for <mark>AI&nbsp;agents</mark>.</h1>
-    <p class="sub">It sits between your AI agents and Postgres. The database decides which rows and columns each agent can see, sensitive values are masked, and writes wait for a human to approve them.</p>
+    <a class="pill" href="https://github.com/lokrahq/lokra"><b>Open-source MCP gate for Postgres</b><span>Star on GitHub &rsaquo;</span></a>
+    <h1>Let AI agents write to Postgres <mark>without risking production</mark>.</h1>
+    <p class="sub">Lokra turns one policy file into real Postgres roles and row-level security, masks sensitive values before they reach the model, and shows a person the exact rows a write will change before it runs. Any write can be undone, and a signed ledger says whose data an agent touched.</p>
     <div class="actions">
       <a class="btn primary" href="/docs/quickstart"><span class="chev"></span>Get started</a>
       <a class="btn" href="https://github.com/lokrahq/lokra"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg> View on GitHub</a>
     </div>
-    <ul class="trust">
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01"/></svg>Self-hosted</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/></svg>Apache-2.0</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Enforced by Postgres, not the prompt</li>
-    </ul>
+    <div class="install">
+      <code><span>$</span> brew install lokrahq/tap/lokra &amp;&amp; lokra demo</code>
+      <button type="button" class="copy" data-copy="brew install lokrahq/tap/lokra &amp;&amp; lokra demo" aria-label="Copy the install command">Copy</button>
+    </div>
+    <p class="install-alt">or <code>pipx install lokra</code> &middot; <code>uvx lokra demo</code> &middot; <a href="/docs/install">every way to install</a></p>
+    <div class="compat hero-compat">
+      <div class="compat-g">
+        <span class="compat-k">Agents</span>
+        <span class="compat-list">Claude Code<span class="sep">/</span>Claude Desktop<span class="sep">/</span>Cursor<span class="sep">/</span>VS Code<span class="sep">/</span>Windsurf<span class="sep">/</span>any MCP client</span>
+      </div>
+      <span class="compat-div" aria-hidden="true"></span>
+      <div class="compat-g">
+        <span class="compat-k">Data</span>
+        <span class="compat-list">PostgreSQL<span class="sep">/</span>Supabase<span class="sep">/</span>Amazon RDS</span>
+      </div>
+    </div>
   </section>
 
   <section class="herofig" aria-label="How Lokra protects your database">
@@ -96,14 +108,93 @@
       </div>
   </section>
 
+  <section class="block" id="different">
+    <p class="eyebrow-sm">What's different</p>
+    <h2>Safe for agents that serve your&nbsp;customers.</h2>
+    <p class="lede">Most gates check the user in their own proxy, ask an approver to read SQL, and keep a log of queries. Lokra pushes the customer into Postgres itself, shows approvers the rows, and turns the log into an answer.</p>
+    <div class="diff3">
+      <article class="dcard">
+        <div class="mini" aria-hidden="true">
+          <div class="mini-h"><span class="who">ann@clinic2.example</span><span class="scope">clinic_id 2</span></div>
+          <div class="mini-q"><span>›</span> SELECT * FROM patients</div>
+          <div class="mini-r ok">3 rows, all clinic 2</div>
+          <div class="mini-q"><span>›</span> &hellip; WHERE clinic_id = 7</div>
+          <div class="mini-r no">0 rows: Postgres hid them</div>
+        </div>
+        <h3>One agent for every customer</h3>
+        <p>Each request names the customer it is for, from the user's own login with Auth0, Clerk or Okta, and Postgres returns only that customer's rows. A prompt that asks for someone else's data gets nothing back.</p>
+        <a class="more" href="/docs/customer-agents">Agents for your customers &rarr;</a>
+      </article>
+      <article class="dcard">
+        <div class="mini" aria-hidden="true">
+          <div class="mini-h"><span class="who"><b>support-bot</b> wants to UPDATE orders</span></div>
+          <div class="mini-d"><span class="k">id 41</span><span class="old">booked</span><span class="arrow">&rarr;</span><span class="new">cancelled</span></div>
+          <div class="mini-d"><span class="k">id 57</span><span class="old">booked</span><span class="arrow">&rarr;</span><span class="new">cancelled</span></div>
+          <div class="mini-a"><span class="yes">Approve</span><span class="noo">Deny</span><span class="undo">Undo for 7 days</span></div>
+        </div>
+        <h3>See the rows. Undo the write.</h3>
+        <p>Approvers see the exact rows a write will change, before and after and masked, in Slack, the terminal or their phone. If it turns out wrong, put the rows back in one step for seven days.</p>
+        <a class="more" href="/docs/approvals#the-rows-it-changes">Previews and undo &rarr;</a>
+      </article>
+      <article class="dcard">
+        <div class="mini" aria-hidden="true">
+          <div class="mini-q term"><span>$</span> lokra exposure --token lokra1.eyJ&hellip;</div>
+          <div class="mini-s"><b>clinic_id 2</b> 14 reads &middot; 96 rows &middot; 1 write</div>
+          <div class="mini-k">patients id <code>14</code><code>15</code><code>21</code></div>
+          <div class="mini-r ok">Ledger verified &middot; 1204 entries</div>
+        </div>
+        <h3>Know whose data an agent touched</h3>
+        <p>When a token leaks or a customer asks, one command lists the customers and records an agent read or changed, from a signed ledger that shows whether anyone edited it.</p>
+        <a class="more" href="/docs/exposure">Whose data an agent touched &rarr;</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="block" id="features">
+    <p class="eyebrow-sm">Everything around it</p>
+    <h2>The controls a production database&nbsp;needs.</h2>
+    <div class="features3">
+      <div class="f">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7" ry="2.8"/><path d="M5 5.5v13c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8v-13"/><path d="M9.5 13.5l2 2 3.5-4"/></svg>
+        <h4>Postgres enforces it</h4>
+        <p>Your policy becomes real Postgres roles, grants and row-level security. A query that gets past Lokra's own checks still meets the database's rules.</p>
+      </div>
+      <div class="f">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 12h2M11 12h6"/><path d="M7 15.5h10"/></svg>
+        <h4>Sensitive values masked</h4>
+        <p>Emails, phone numbers, cards, IBANs, SSNs and Medicare and IHI numbers are masked before they reach the model, even inside free text and JSON.</p>
+      </div>
+      <div class="f">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
+        <h4>Writes wait for a person</h4>
+        <p>Every write is dry-run first. Rules let small ones through or require two people, and a write that would change more rows than were approved is rolled back.</p>
+      </div>
+      <div class="f">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9"/></svg>
+        <h4>Policy as code</h4>
+        <p>One <code>policies.yaml</code> in git. <code>lokra check --strict</code> fails CI on a typo, an unmasked sensitive column, or a view that would read past a row lock.</p>
+      </div>
+      <div class="f">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l4 4v14H4V3z"/><path d="M8 12h8M8 16h5M8 8h4"/></svg>
+        <h4>A ledger you can prove</h4>
+        <p>Every request, approval and pause goes into a hash-chained, signed ledger. <code>lokra verify-ledger</code> checks it, and <code>lokra evidence</code> turns it into an audit pack.</p>
+      </div>
+      <div class="f">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01"/></svg>
+        <h4>Self-hosted, open source</h4>
+        <p>Apache-2.0, running in your network from Homebrew, Docker or pipx. Query results never leave it, and Lokra Cloud only sees masked SQL, counts and the ledger.</p>
+      </div>
+    </div>
+  </section>
+
   <section class="block demo-run" id="demo">
     <p class="eyebrow-sm">See it run</p>
     <h2>Two agents, one real Postgres, 25&nbsp;seconds.</h2>
     <p class="lede">This is <code>lokra demo</code>, recorded as it runs. Rows are locked, values are masked, attacks are blocked, a write waits for you, and every step is signed.</p>
     <figure class="rec">
-      <div class="rec-scroll"><img src="/demo.svg?v=2599cc4989" width="850" height="608" alt="lokra demo in a terminal: row locks, masking, blocked prompt injection, an approved write, a rate limit and pause, and the signed ledger." loading="lazy"></div>
+      <div class="rec-scroll"><img src="/demo.svg?v=13174acf1f" width="850" height="608" alt="lokra demo in a terminal: row locks, masking, blocked prompt injection, an approved write, a rate limit and pause, and the signed ledger." loading="lazy"></div>
       <p class="rec-hint">Swipe to see the whole terminal</p>
-      <figcaption><span>$</span> pipx install lokra &amp;&amp; lokra demo</figcaption>
+      <figcaption><span>$</span> brew install lokrahq/tap/lokra &amp;&amp; lokra demo</figcaption>
     </figure>
   </section>
 
@@ -117,19 +208,6 @@
     </div>
   </section>
 
-  <div class="compat">
-    <div class="compat-g">
-      <span class="compat-k">Agents</span>
-      <span class="compat-list">Claude Code<span class="sep">/</span>Cursor<span class="sep">/</span>OpenClaw<span class="sep">/</span>any MCP client</span>
-    </div>
-    <span class="compat-div" aria-hidden="true"></span>
-    <div class="compat-g">
-      <span class="compat-k">Data</span>
-      <span class="compat-list">PostgreSQL<span class="sep">/</span>Supabase<span class="sep">/</span>Amazon RDS</span>
-    </div>
-  </div>
-
-
   <section class="block" id="deploy">
     <p class="eyebrow-sm">Deployment</p>
     <h2>Run it your way.</h2>
@@ -138,9 +216,9 @@
         <span class="tag">Open source &middot; Free</span>
         <h3>Self-hosted</h3>
         <ul class="ticks">
-          <li>Runs inside your own network</li>
+          <li>Runs inside your own network, on macOS, Linux or Windows</li>
           <li>Your data never leaves your servers</li>
-          <li>Approve writes in Slack or the dashboard, or let small ones through</li>
+          <li>Approve and undo writes in Slack, the terminal or the dashboard</li>
           <li>Apache-2.0, no usage limits</li>
         </ul>
         <pre class="cmd"><span>$</span> brew install lokrahq/tap/lokra
@@ -153,6 +231,7 @@
         <ul class="ticks">
           <li>One approval inbox for every database, on your phone</li>
           <li>Hold to approve, pause any agent from anywhere</li>
+          <li>Activity and exposure across every gate</li>
           <li>Free to start, with no per-seat pricing</li>
         </ul>
         <a class="btn primary cloud-cta" href="https://cloud.lokra.dev"><span class="chev"></span>Open Lokra Cloud</a>
@@ -167,10 +246,10 @@
     <p class="lede">Most teams hand an agent the same database password their app uses. Lokra gives each agent its own locked-down role instead, so a bad plan or an injected prompt can only reach the rows it was meant to.</p>
 
     <div class="teams">
-      <div class="tm"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg><div><h4>Product teams</h4><p>Ship agents that act on customer data. Each gets its own database role, locked to the right accounts, and its writes wait for a person.</p></div></div>
+      <div class="tm"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg><div><h4>Product teams</h4><p>Put an agent in front of your customers. Postgres holds each conversation to the signed-in customer's rows, and writes wait for a person.</p></div></div>
       <div class="tm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M19 8l-5 5-3-3-4 4"/></svg><div><h4>Data &amp; analytics</h4><p>Let agents query production with emails, phone numbers, card numbers and IDs masked, even inside free text.</p></div></div>
       <div class="tm"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 9l3 3-3 3M12.5 15H17"/></svg><div><h4>Platform &amp; engineering</h4><p>Give Claude Code, Cursor and OpenClaw a scoped role instead of the admin password. Revoke it in one line.</p></div></div>
-      <div class="tm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><div><h4>Security &amp; compliance</h4><p>A declared purpose on every request, a signed audit, and an evidence pack mapped to ISO 27001 and the Essential Eight.</p></div></div>
+      <div class="tm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><div><h4>Security &amp; compliance</h4><p>A declared purpose on every request, a signed audit, an evidence pack mapped to ISO 27001 and the Essential Eight, and whose data was touched when something goes wrong.</p></div></div>
     </div>
 
     <div class="partner">

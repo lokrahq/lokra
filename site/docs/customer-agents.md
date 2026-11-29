@@ -154,7 +154,7 @@ If your agent's MCP client can send only one token, such as the Anthropic API's 
 
 ## What is recorded
 
-- Every ledger entry for the request carries `rows`, the account it was locked to, and `on_behalf_of`, the user.
+- Every ledger entry for the request carries `row_scope`, the account it was locked to, and `on_behalf_of`, the user. `lokra exposure --rows 42` uses them to list everything that could have touched account 42; see [whose data an agent touched](/docs/exposure).
 - `whoami` tells the agent which rows it can see, and `list_tables` says so in its note.
 - A proposed write keeps its account. Approvers see `only rows where account_id 42` in the terminal, Slack and the dashboard. It runs for that account, and requests for any other account cannot see it or run it.
 

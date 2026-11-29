@@ -7,14 +7,14 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css?v=f18517988e">
+<link rel="stylesheet" href="/styles.css?v=8451c0259a">
 <link rel="stylesheet" href="/docs/docs.css?v=28ec45fd89">
 <meta name="theme-color" content="#ffffff">
 <title>Team and roles · Lokra docs</title>
-<meta name="description" content="Invite people to your Lokra Cloud organisation by GitHub username, and what owners, approvers and viewers can each do.">
+<meta name="description" content="Bring your team into Lokra Cloud with an invite link or by name, sign in with GitHub or Google, switch between organisations, and what owners, approvers and viewers can each do.">
 <link rel="canonical" href="https://lokra.dev/docs/cloud-team">
 <meta property="og:title" content="Team and roles · Lokra docs">
-<meta property="og:description" content="Invite people to your Lokra Cloud organisation by GitHub username, and what owners, approvers and viewers can each do.">
+<meta property="og:description" content="Bring your team into Lokra Cloud with an invite link or by name, sign in with GitHub or Google, switch between organisations, and what owners, approvers and viewers can each do.">
 <meta property="og:image" content="https://lokra.dev/social-preview.png">
 </head>
 <body class="docs">
@@ -35,16 +35,19 @@
 </header>
 <div class="wrap docs-shell">
   <aside class="docs-side" id="docs-side">
-    <nav class="docs-nav" aria-label="Docs"><p>Getting started</p><ul><li><a href="/docs/">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/install">Install</a></li></ul><p>Self-hosting</p><ul><li><a href="/docs/connect-database">Connect your database</a></li><li><a href="/docs/policies">Write a policy</a></li><li><a href="/docs/masking">Masking</a></li><li><a href="/docs/row-locks">Row locks</a></li><li><a href="/docs/approvals">Approve writes</a></li></ul><p>Running agents</p><ul><li><a href="/docs/connect-clients">Connect AI clients</a></li><li><a href="/docs/customer-agents">Agents for your customers</a></li><li><a href="/docs/production">Run in production</a></li><li><a href="/docs/stop-agents">Stop an agent</a></li><li><a href="/docs/slack">Approve in Slack</a></li><li><a href="/docs/audit">Audit ledger and reports</a></li><li><a href="/docs/ci">Use Lokra in CI</a></li></ul><p>Lokra Cloud</p><ul><li><a href="/docs/cloud">Lokra Cloud</a></li><li><a href="/docs/cloud-gates">Connect a gate</a></li><li><a href="/docs/cloud-alerts">Approve from your phone</a></li><li><a href="/docs/cloud-team" class="on" aria-current="page">Team and roles</a></li><li><a href="/docs/cloud-activity">Activity and export</a></li><li><a href="/docs/cloud-billing">Plans and billing</a></li></ul><p>Reference</p><ul><li><a href="/docs/cli">CLI reference</a></li><li><a href="/docs/policy-reference">Policy file reference</a></li><li><a href="/docs/mcp-tools">MCP tools reference</a></li><li><a href="/docs/environment">Environment variables</a></li><li><a href="/docs/security-model">Security model</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li></ul></nav>
+    <nav class="docs-nav" aria-label="Docs"><p>Getting started</p><ul><li><a href="/docs/">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/install">Install</a></li></ul><p>Self-hosting</p><ul><li><a href="/docs/connect-database">Connect your database</a></li><li><a href="/docs/policies">Write a policy</a></li><li><a href="/docs/masking">Masking</a></li><li><a href="/docs/row-locks">Row locks</a></li><li><a href="/docs/approvals">Approve writes</a></li></ul><p>Running agents</p><ul><li><a href="/docs/connect-clients">Connect AI clients</a></li><li><a href="/docs/customer-agents">Agents for your customers</a></li><li><a href="/docs/production">Run in production</a></li><li><a href="/docs/stop-agents">Stop an agent</a></li><li><a href="/docs/slack">Approve in Slack</a></li><li><a href="/docs/audit">Audit ledger and reports</a></li><li><a href="/docs/exposure">Whose data an agent touched</a></li><li><a href="/docs/ci">Use Lokra in CI</a></li></ul><p>Lokra Cloud</p><ul><li><a href="/docs/cloud">Lokra Cloud</a></li><li><a href="/docs/cloud-gates">Connect a gate</a></li><li><a href="/docs/cloud-alerts">Approve from your phone</a></li><li><a href="/docs/cloud-team" class="on" aria-current="page">Team and roles</a></li><li><a href="/docs/cloud-activity">Activity and export</a></li><li><a href="/docs/cloud-billing">Plans and billing</a></li></ul><p>Reference</p><ul><li><a href="/docs/cli">CLI reference</a></li><li><a href="/docs/policy-reference">Policy file reference</a></li><li><a href="/docs/mcp-tools">MCP tools reference</a></li><li><a href="/docs/environment">Environment variables</a></li><li><a href="/docs/security-model">Security model</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li></ul></nav>
   </aside>
   <main class="docs-main">
     <p class="docs-eyebrow">Lokra Cloud</p>
     <h1>Team and roles</h1>
-    <p class="docs-lede">Invite people to your Lokra Cloud organisation by GitHub username, and what owners, approvers and viewers can each do.</p>
+    <p class="docs-lede">Bring your team into Lokra Cloud with an invite link or by name, sign in with GitHub or Google, switch between organisations, and what owners, approvers and viewers can each do.</p>
     <div class="docs-body">
-<p>Everyone in a Lokra Cloud organisation sees the same gates, agents, requests and activity. What they can change depends on their role: owner, approver or viewer. You invite people by their GitHub username, and they join when they sign in with GitHub.</p>
+<p>Everyone in a Lokra Cloud organisation sees the same gates, agents, requests and activity. What they can change depends on their role: owner, approver or viewer. One person signs up and creates the organisation, then invites the rest with an invite link or by name.</p>
 <h2 id="your-organisation">Your organisation<a class="anchor" href="#your-organisation" title="Permanent link">#</a></h2>
-<p>The first time you sign in to <a href="https://cloud.lokra.dev">cloud.lokra.dev</a>, unless someone has invited you, Cloud creates an organisation named after your GitHub username and makes you its owner. Your organisation and role appear under the Lokra Cloud name in the left rail, such as <code>dana · owner</code>. On the Team plan, the plan name follows, such as <code>dana · owner · Team</code>.</p>
+<p>The first time you sign in to <a href="https://cloud.lokra.dev">cloud.lokra.dev</a>, unless you arrived with an invite, Cloud creates an organisation named after your GitHub username or the part of your Google email before the <code>@</code>, and makes you its owner. Rename it on the <strong>Team</strong> page. Your organisation and role appear under the Lokra Cloud name in the left rail, such as <code>Acme Health · owner</code>. On the Team plan, the plan name follows, such as <code>Acme Health · owner · Team</code>.</p>
+<h2 id="sign-in">Sign in<a class="anchor" href="#sign-in" title="Permanent link">#</a></h2>
+<p>Cloud offers <strong>Continue with GitHub</strong> and <strong>Continue with Google</strong>. Use whichever account the person who invited you expects: a GitHub username invite only matches that GitHub account, and an email invite only matches a Google account with that email. An invite link works with either. A GitHub account and a Google account are separate people in Cloud, even when they belong to the same person.</p>
+<p>Cloud asks GitHub only to read your profile (the <code>read:user</code> scope), and asks Google for your email and profile, and only accepts Google accounts whose email Google has verified. It keeps your username or email, your name and your avatar.</p>
 <h2 id="roles">Roles<a class="anchor" href="#roles" title="Permanent link">#</a></h2>
 <table>
 <thead>
@@ -57,7 +60,7 @@
 </thead>
 <tbody>
 <tr>
-<td>See the Inbox, Agents, Activity, Gates, Team and Billing pages</td>
+<td>See the Inbox, Agents, Activity, Exposure, Gates, Team and Billing pages</td>
 <td>Yes</td>
 <td>Yes</td>
 <td>Yes</td>
@@ -93,7 +96,13 @@
 <td>No</td>
 </tr>
 <tr>
-<td>Invite people, with any role</td>
+<td>Invite people, with any role, and cancel invites</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Remove people and rename the organisation</td>
 <td>Yes</td>
 <td>No</td>
 <td>No</td>
@@ -106,7 +115,7 @@
 </tr>
 </tbody>
 </table>
-<p>The Team page sums it up: approvers decide and pause, and viewers only watch.</p>
+<p>The Team page sums it up: owners manage the team, gates and billing, approvers decide on writes and pause agents, and viewers only watch.</p>
 <p>Cloud checks the role on the server for every action, not only in the page. If someone tries anyway, Cloud refuses with a message such as:</p>
 <table>
 <thead>
@@ -129,8 +138,16 @@
 <td><code>only owners can remove gates</code></td>
 </tr>
 <tr>
-<td>A non-owner invites someone</td>
+<td>A non-owner invites someone or makes an invite link</td>
 <td><code>only owners can invite</code></td>
+</tr>
+<tr>
+<td>A non-owner removes someone</td>
+<td><code>only owners can remove people</code></td>
+</tr>
+<tr>
+<td>A non-owner renames the organisation</td>
+<td><code>only owners can rename the organisation</code></td>
 </tr>
 <tr>
 <td>A non-owner starts checkout</td>
@@ -142,39 +159,39 @@
 </tr>
 </tbody>
 </table>
-<p>In the page, people without the role do not see those controls. Viewers see <strong>view only</strong> on each request. Approvers and viewers do not see <strong>Connect a database</strong> or <strong>Remove gate</strong> on the Gates page, or the invite form on the Team page. On the Billing page they see <strong>Ask an owner to upgrade</strong>.</p>
+<p>In the page, people without the role do not see those controls. Viewers see <strong>view only</strong> on each request. Approvers and viewers do not see <strong>Connect a database</strong> or <strong>Remove gate</strong> on the Gates page, or the invite and remove controls on the Team page. On the Billing page they see <strong>Ask an owner to upgrade</strong>.</p>
 <h3 id="choosing-roles">Choosing roles<a class="anchor" href="#choosing-roles" title="Permanent link">#</a></h3>
 <ul>
 <li><strong>Owner</strong> for the people who run Lokra and pay for it. Keep this group small: owners can connect and remove gates, and removing a gate deletes its history in Cloud.</li>
-<li><strong>Approver</strong> for anyone who should decide on writes and be woken by an alert, such as on-call engineers and data owners.</li>
+<li><strong>Approver</strong> for anyone who should decide on writes and be woken by an alert, such as on-call engineers, data owners and the operations staff who approve changes.</li>
 <li><strong>Viewer</strong> for people who need to see what agents do without acting on it, such as auditors and security reviewers.</li>
 </ul>
 <p>Lokra charges nothing per person, so you can give each person the narrowest role that fits.</p>
-<h2 id="invite-someone">Invite someone<a class="anchor" href="#invite-someone" title="Permanent link">#</a></h2>
-<p>Only owners can invite.</p>
+<h2 id="invite-with-a-link">Invite with a link<a class="anchor" href="#invite-with-a-link" title="Permanent link">#</a></h2>
+<p>Only owners can invite. An invite link is the simplest way: you send it however you like, and it works with a GitHub or a Google account.</p>
 <ol>
 <li>Open <strong>Team</strong>. On a phone, tap <strong>More</strong>, then <strong>Team</strong>.</li>
-<li>Under <strong>Invite by GitHub username</strong>, type their GitHub username. A leading <code>@</code> is fine.</li>
-<li>Choose a role: <strong>Approver</strong> (the default), <strong>Viewer</strong> or <strong>Owner</strong>.</li>
-<li>Choose <strong>Invite</strong>.</li>
+<li>Under <strong>Send an invite link</strong>, choose a role: <strong>Approver</strong> (the default), <strong>Viewer</strong> or <strong>Owner</strong>.</li>
+<li>Optionally, note who it is for, such as <code>for Ravi in ops</code>. Only owners see the note.</li>
+<li>Choose <strong>Create link</strong>, then <strong>Copy</strong>, and send it to the person.</li>
 </ol>
-<p>Cloud confirms with <strong>Invited</strong>. The invite appears in the list with their username and role, marked <code>invited by &lt;you&gt; · joins on first sign-in</code>.</p>
-<p>If the username is not valid, Cloud says <code>enter a GitHub username</code>. To change the role on an invite that is still pending, invite the same username again with the new role.</p>
-<h2 id="accept-an-invite">Accept an invite<a class="anchor" href="#accept-an-invite" title="Permanent link">#</a></h2>
-<p>Cloud does not send an email, so tell them yourself. The invited person:</p>
+<p>The link is shown once. It works for one person, for 7 days, and appears under <strong>Waiting to join</strong> with its note and expiry until someone uses it. Anyone holding it can join with its role, so send it straight to the person rather than posting it in a shared channel. <strong>Cancel</strong> stops it working at once.</p>
+<p>The person opens the link, sees which organisation invited them, who invited them and what their role lets them do, and signs in. If they already use Cloud, they confirm with <strong>Join</strong>. Either way they land in your organisation's Inbox. A link that was used, cancelled or has expired says so, and asks them to get a new one.</p>
+<h2 id="invite-by-name">Invite by name<a class="anchor" href="#invite-by-name" title="Permanent link">#</a></h2>
+<p>If you know the person's GitHub username, or the email they sign in to Google with, you can invite them by name instead:</p>
 <ol>
-<li>Opens <a href="https://cloud.lokra.dev">cloud.lokra.dev</a>.</li>
-<li>Chooses <strong>Continue with GitHub</strong> and signs in with the GitHub account you invited.</li>
+<li>Under <strong>Or invite by name</strong>, type the GitHub username or the email. A leading <code>@</code> on a username is fine.</li>
+<li>Choose a role and <strong>Invite</strong>.</li>
 </ol>
-<p>Cloud matches the invite to their GitHub username, ignoring upper and lower case, and adds them to your organisation with the role you chose. They land in the Inbox and see your gates straight away. The invite then leaves the list and they appear as a member.</p>
-<p>Cloud asks GitHub only to read their profile (the <code>read:user</code> scope), and keeps their username, name and avatar.</p>
-<blockquote class="callout note">
-<p><strong>Note:</strong> Each person sees one organisation in Cloud: the first one they joined. Someone who signed in on their own before you invited them already owns an organisation of their own, and stays in it. Invite people before they first sign in.</p>
-</blockquote>
-<h2 id="removing-people-and-changing-roles">Removing people and changing roles<a class="anchor" href="#removing-people-and-changing-roles" title="Permanent link">#</a></h2>
-<p>Cloud has no way yet to remove a member, change a member's role or cancel a pending invite from the Team page. Choose roles with that in mind, and start people as viewers or approvers rather than owners.</p>
+<p>The invite appears under <strong>Waiting to join</strong>, marked <code>joins when they sign in</code>. Cloud matches it to their GitHub username or Google email, ignoring upper and lower case, the next time they sign in, or the next time they open Cloud if they are already signed in. To change the role on a pending invite, invite the same name again with the new role. <strong>Cancel</strong> withdraws it.</p>
+<h2 id="belong-to-more-than-one-organisation">Belong to more than one organisation<a class="anchor" href="#belong-to-more-than-one-organisation" title="Permanent link">#</a></h2>
+<p>Someone can belong to several organisations, for example their own and a client's. Joining through an invite link takes them straight to the new organisation. When someone belongs to more than one, a switcher appears under the Lokra Cloud name in the left rail, and <strong>Your organisations</strong> on the Team page lists them with a <strong>Switch</strong> button. Each browser remembers which organisation it last worked in.</p>
+<h2 id="remove-people">Remove people<a class="anchor" href="#remove-people" title="Permanent link">#</a></h2>
+<p>Owners see <strong>Remove</strong> next to everyone else on the Team page. Removing someone takes away their access to the organisation at once and stops its phone alerts to them. It does not touch their own organisations, if they have any. You can invite them again later.</p>
+<p>An organisation always keeps at least one owner. To hand it over, invite the new owner first, then ask them to remove you. Cloud refuses to remove the last owner with <code>an organisation needs at least one owner; make someone else an owner first</code>.</p>
+<p>To change someone's role, remove them and invite them again with the new role.</p>
 <h2 id="how-people-appear-in-the-ledger">How people appear in the ledger<a class="anchor" href="#how-people-appear-in-the-ledger" title="Permanent link">#</a></h2>
-<p>When someone decides in Cloud, the gate records it in its signed ledger under their GitHub username followed by <code>(cloud)</code>, such as <code>dana (cloud)</code>. The same name appears on the Agents page for a paused agent (<code>paused by dana (cloud)</code>), in Cloud's Activity page (<code>by dana (cloud)</code>) and in the <code>decided_by</code> column of exports. See <a href="/docs/cloud#how-decisions-come-back">Lokra Cloud</a>.</p>
+<p>When someone decides in Cloud, the gate records it in its signed ledger under their GitHub username, or their Google email, followed by <code>(cloud)</code>, such as <code>dana (cloud)</code>. The same name appears on the Agents page for a paused agent (<code>paused by dana (cloud)</code>), in Cloud's Activity page (<code>by dana (cloud)</code>) and in the <code>decided_by</code> column of exports. See <a href="/docs/cloud#how-decisions-come-back">Lokra Cloud</a>.</p>
 <p>A write that needs two people needs two different names. One person cannot approve it twice from Cloud. See <a href="/docs/cloud-alerts#two-person-approvals">Two-person approvals</a>.</p>
 <h2 id="no-per-seat-pricing">No per-seat pricing<a class="anchor" href="#no-per-seat-pricing" title="Permanent link">#</a></h2>
 <p>Every plan includes unlimited people, agents and databases. In the words of the Billing page: more approvers and narrower agents make you safer, so Lokra never charges for them. Plans differ only in how much activity Cloud keeps and for how long. See <a href="/docs/cloud-billing">Plans and billing</a>.</p>
@@ -182,7 +199,7 @@
     <nav class="docs-pager" aria-label="Pages"><a class="prev" href="/docs/cloud-alerts"><span>Previous</span>Approve from your phone</a><a class="next" href="/docs/cloud-activity"><span>Next</span>Activity and export</a></nav>
     <p class="docs-edit"><a href="https://github.com/lokrahq/lokra/edit/main/site/docs/cloud-team.md">Edit this page on GitHub</a></p>
   </main>
-  <aside class="docs-toc"><p>On this page</p><ul><li><a href="#your-organisation">Your organisation</a></li><li><a href="#roles">Roles</a></li><li><a href="#invite-someone">Invite someone</a></li><li><a href="#accept-an-invite">Accept an invite</a></li><li><a href="#removing-people-and-changing-roles">Removing people and changing roles</a></li><li><a href="#how-people-appear-in-the-ledger">How people appear in the ledger</a></li><li><a href="#no-per-seat-pricing">No per-seat pricing</a></li></ul></aside>
+  <aside class="docs-toc"><p>On this page</p><ul><li><a href="#your-organisation">Your organisation</a></li><li><a href="#sign-in">Sign in</a></li><li><a href="#roles">Roles</a></li><li><a href="#invite-with-a-link">Invite with a link</a></li><li><a href="#invite-by-name">Invite by name</a></li><li><a href="#belong-to-more-than-one-organisation">Belong to more than one organisation</a></li><li><a href="#remove-people">Remove people</a></li><li><a href="#how-people-appear-in-the-ledger">How people appear in the ledger</a></li><li><a href="#no-per-seat-pricing">No per-seat pricing</a></li></ul></aside>
 </div>
 <footer>
   <div class="wrap">

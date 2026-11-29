@@ -22,6 +22,9 @@ from .masking import Masker
 from .net import tls_context
 
 MAX_EVENTS = 500
+# Row values and record keys stay on the gate: Cloud sees which customer a request was for, never which rows.
+GATE_ONLY_EVENT_FIELDS = ("sig", "keys", "changed")
+GATE_ONLY_WRITE_FIELDS = ("preview",)
 MAX_WRITES = 200
 RECENT_SECONDS = 86400
 
@@ -82,10 +85,12 @@ class CloudSync:
         cutoff = time.time() - RECENT_SECONDS
         records = [r for r in list_pending(self.cfg) if r["status"] == "pending" or max(
             r.get(k) or 0 for k in ("created_at", "approved_at", "denied_at", "executed_at")) > cutoff]
-        writes = [write_view(r, self.masker, self.cfg.approval_ttl_seconds) for r in records[-MAX_WRITES:]]
+        writes = [{k: v for k, v in write_view(r, self.masker, self.cfg.approval_ttl_seconds).items()
+                   if k not in GATE_ONLY_WRITE_FIELDS} for r in records[-MAX_WRITES:]]
         entries = Ledger(self.cfg.ledger_path, self.cfg.signing_key()).entries()
         cursor = min(self.state["cursor"], entries[-1]["seq"] if entries else 0)
-        events = [{k: v for k, v in e.items() if k != "sig"} for e in entries if e["seq"] > cursor][:MAX_EVENTS]
+        events = [{k: v for k, v in e.items() if k not in GATE_ONLY_EVENT_FIELDS}
+                  for e in entries if e["seq"] > cursor][:MAX_EVENTS]
         return {"version": __version__, "agents": agents, "writes": writes, "events": events,
                 "results": self.state["results"]}
 

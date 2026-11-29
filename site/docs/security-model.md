@@ -52,7 +52,7 @@ Masking runs in Lokra, not in the database, so Lokra also stops queries that wou
 
 ## The ledger
 
-Every request, refusal, approval, pause and execution is appended to `.lokra/ledger.jsonl`. Each entry includes the hash of the previous one and an HMAC signature, so editing or deleting history breaks the chain. SQL is masked before it is written. `lokra verify-ledger` checks the whole chain. See [audit ledger and reports](/docs/audit).
+Every request, refusal, approval, pause and execution is appended to `.lokra/ledger.jsonl`. Each entry includes the hash of the previous one and an HMAC signature, so editing or deleting history breaks the chain. SQL is masked before it is written. `lokra verify-ledger` checks the whole chain, and `lokra exposure` uses it to say whose data an agent touched. See [audit ledger and reports](/docs/audit) and [whose data an agent touched](/docs/exposure).
 
 ## Local state
 

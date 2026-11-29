@@ -12,6 +12,25 @@ document.querySelectorAll("[data-copy-link]").forEach((button) => {
   });
 });
 
+document.querySelectorAll("[data-copy]").forEach((button) => {
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy);
+      button.textContent = "Copied";
+    } catch {
+      const code = button.parentElement.querySelector("code");
+      if (code) {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+      }
+      button.textContent = "Selected";
+    }
+    setTimeout(() => { button.textContent = "Copy"; }, 1800);
+  });
+});
+
 const announce = document.querySelector("[data-announce]");
 if (announce) {
   try { if (localStorage.getItem("lokra-announce-hidden") === "1") announce.hidden = true; } catch {}

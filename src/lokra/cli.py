@@ -296,6 +296,22 @@ def cmd_resume(args):
     print(f"{agent.name} is running again; {db}" if was_paused else f"{agent.name} was not paused; {db}")
 
 
+def cmd_exposure(args):
+    from .exposure import build, moment, render
+    cfg = _cfg(args)
+    token = args.token
+    if token and token.startswith("lokra1."):
+        token = tokens.verify(cfg.signing_key(), token, now=0)["jti"]
+    try:
+        since = moment(args.since) if args.since else None
+        until = moment(args.until, end=True) if args.until else None
+    except ValueError as e:
+        raise ConfigError(str(e)) from None
+    report = build(cfg, args.agent, since, until, token, args.user, args.rows)
+    print(json.dumps(report, indent=2) if args.json else "\n".join(render(report)))
+    return 0 if report["ledger"]["verified"] else 1
+
+
 def cmd_revoke(args):
     from . import controls
     from .ledger import Ledger
@@ -447,6 +463,17 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--agent", help="limit to one agent")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_report)
+
+    s = sub.add_parser("exposure", help="show whose data agents read or changed, from the audit ledger")
+    s.add_argument("--agent", help="limit to one agent")
+    s.add_argument("--since", help="from this date or time, such as 2026-11-01 or 2026-11-01T09:00 (local time)")
+    s.add_argument("--until", help="up to this date or time; a date alone includes that whole day")
+    s.add_argument("--token", help="limit to one token, by the token itself or its id")
+    s.add_argument("--user", help="limit to requests on behalf of this person")
+    s.add_argument("--rows", metavar="VALUE", help="limit to requests that could touch this value of a row lock "
+                                                  "column, such as one account id")
+    s.add_argument("--json", action="store_true", help="emit structured JSON instead of text")
+    s.set_defaults(fn=cmd_exposure)
 
     s = sub.add_parser("evidence", help="generate a control evidence pack from the policy and ledger")
     s.add_argument("--out", help="write the Markdown pack to this file instead of stdout")

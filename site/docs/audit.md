@@ -34,24 +34,24 @@ Successful `whoami` and `write_status` calls are not recorded, because they only
 | `hash` | SHA-256 of this entry's contents, including `prev` |
 | `sig` | HMAC-SHA256 of `hash`, keyed with `.lokra/signing.key` |
 
-Entries about an agent's request also carry `agent`, `role` (its database role), `on_behalf_of` (the person on its token), `token_id`, `tool` and, if the token declared one, `purpose`.
+Entries about an agent's request also carry `agent`, `role` (its database role), `on_behalf_of` (the person on its token, or the user on a login token), `token_id`, `tool`, `row_scope` and, if the token declared one, `purpose`. `row_scope` maps the agent's [row lock](/docs/row-locks) column to the values the request was held to, such as `{"account_id": ["42"]}`, and is `{}` for an agent without a row lock. [Lokra exposure](/docs/exposure) reads it to say whose data an agent touched.
 
 ### Events
 
 | Event | Written when | Extra fields |
 |---|---|---|
-| `read` | A query returned rows | `sql`, `tables`, `rows`, `truncated`, `masked`, `ms` |
+| `read` | A query returned rows | `sql`, `tables`, `rows`, `truncated`, `masked`, `ms`, and `keys` when it read one table and returned its primary key: the `table`, its `key` columns and the masked key `values` of the rows returned |
 | `listed_tables` | The agent called `list_tables` | `tables` |
 | `rejected` | Lokra's SQL check refused a statement | `sql`, `reason` |
 | `db_refused` | Postgres refused a statement, such as a missing grant | `sql`, `error` |
 | `denied` | No token, a bad or expired token, a token for an unknown agent, or a missing or unpermitted purpose | `tool`, `reason` |
 | `stopped` | The agent was paused, the token revoked, or the rate limit hit | `control`, `reason` |
-| `write_proposed` | The agent proposed a write and Lokra dry-ran it | `write_id`, `sql`, `reason`, `would_affect_rows`, `warnings` |
+| `write_proposed` | The agent proposed a write and Lokra dry-ran it | `write_id`, `sql`, `reason`, `would_affect_rows`, `warnings`, and `preview_rows`, the rows its preview showed |
 | `write_approved` | A person, or the policy, approved a write | `write_id`, `decided_by` |
 | `write_partly_approved` | The first of two required approvals | `write_id`, `decided_by`, `approvals`, `needed` |
 | `write_denied` | A person denied a write | `write_id`, `decided_by` |
-| `write_executed` | An approved write ran and committed | `write_id`, `approved_by`, `affected_rows`, `undo` (whether it can be undone) |
-| `write_undone` | A person [undid](/docs/approvals#undo-a-write) an executed write | `write_id`, `decided_by`, `restored_rows` |
+| `write_executed` | An approved write ran and committed | `write_id`, `approved_by`, `affected_rows`, `undo` (whether it can be undone), and `changed`, the keys of the rows it changed, like `keys` above |
+| `write_undone` | A person [undid](/docs/approvals#undo-a-write) an executed write | `write_id`, `decided_by`, `restored_rows`, `changed` |
 | `undo_refused` | An undo changed nothing, because rows had changed again since | `write_id`, `decided_by`, `reason` |
 | `write_rolled_back` | An approved write would have changed more rows than approved | `write_id`, `approved_rows`, `would_change` |
 | `write_refused` | The agent tried to run a write that is not approved, or whose approval expired | `write_id`, `reason` |
@@ -205,11 +205,12 @@ Lokra dashboard on http://127.0.0.1:8900  (Ctrl+C to stop)
 | `--port` | `8900` | Port on `127.0.0.1` |
 | `--admin-dsn` | `$LOKRA_ADMIN_DSN` | Admin connection string. Needed to apply policy changes, and to block the database login when you pause an agent. |
 
-It has four views:
+It has five views:
 
 - **Dashboard**: counts of agents, statements, masked identifiers and risk flags; statement outcomes; the risk flags; every agent with a **Pause** or **Resume** button; and recent activity.
 - **Approvals**: each pending write with its agent, the person it acts for, the reason, the masked SQL, the dry-run row count and any warnings, with **Approve** and **Deny** buttons; and recent decisions. Decisions are recorded as your username followed by `(dashboard)`.
 - **Audit**: what was masked, the top blocked reasons, and an activity feed, with a link to the full log.
+- **Exposure**: whose data agents touched, by customer and record, with filters for agent, dates, customer, person and token. See [whose data an agent touched](/docs/exposure).
 - **Policy**: an editor for agents, read grants, write operations, row locks, maximum rows, purposes, masking rules, detectors, the approval window and whether a purpose is required. Saving rewrites `policies.yaml` and reprovisions the database roles. Removing an agent drops its role.
 
 > **Note:** The policy editor does not show approval rules (`approval`) or rate limits (`rate_limit`); it keeps them as they are when you save. Saving does rewrite `policies.yaml` without YAML comments, so keep comments elsewhere if you rely on them.

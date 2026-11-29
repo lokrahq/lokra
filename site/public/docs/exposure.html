@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css?v=8451c0259a">
+<link rel="stylesheet" href="/docs/docs.css?v=28ec45fd89">
+<meta name="theme-color" content="#ffffff">
+<title>Whose data an agent touched · Lokra docs</title>
+<meta name="description" content="Find which customers and records an agent read or changed, for an incident, a customer&#x27;s question or a breach assessment, from the signed audit ledger.">
+<link rel="canonical" href="https://lokra.dev/docs/exposure">
+<meta property="og:title" content="Whose data an agent touched · Lokra docs">
+<meta property="og:description" content="Find which customers and records an agent read or changed, for an incident, a customer&#x27;s question or a breach assessment, from the signed audit ledger.">
+<meta property="og:image" content="https://lokra.dev/social-preview.png">
+</head>
+<body class="docs">
+<header class="docs-header">
+  <div class="wrap docs-top">
+    <div class="docs-brand"><a class="brand" href="/"><svg viewBox="21.5 26 57 48" aria-hidden="true"><path d="M33 54.5V46.5a17 17 0 0 1 34 0V54.5" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="M25 70.5H75" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg><span>lokra</span></a><a class="docs-label" href="/docs/">Docs</a></div>
+    <div class="docs-search" role="search">
+      <input type="search" placeholder="Search docs" aria-label="Search the docs" autocomplete="off" data-search>
+      <kbd>/</kbd>
+      <div class="docs-results" data-results hidden></div>
+    </div>
+    <nav class="links">
+      <a class="hide-sm" href="https://cloud.lokra.dev">Lokra Cloud</a>
+      <a class="gh" href="https://github.com/lokrahq/lokra"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+    </nav>
+    <button class="docs-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="docs-side" data-menu><svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-open" d="M3 6h14M3 10h14M3 14h14"/><path class="i-close" d="M5 5l10 10M15 5L5 15"/></svg></button>
+  </div>
+</header>
+<div class="wrap docs-shell">
+  <aside class="docs-side" id="docs-side">
+    <nav class="docs-nav" aria-label="Docs"><p>Getting started</p><ul><li><a href="/docs/">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/install">Install</a></li></ul><p>Self-hosting</p><ul><li><a href="/docs/connect-database">Connect your database</a></li><li><a href="/docs/policies">Write a policy</a></li><li><a href="/docs/masking">Masking</a></li><li><a href="/docs/row-locks">Row locks</a></li><li><a href="/docs/approvals">Approve writes</a></li></ul><p>Running agents</p><ul><li><a href="/docs/connect-clients">Connect AI clients</a></li><li><a href="/docs/customer-agents">Agents for your customers</a></li><li><a href="/docs/production">Run in production</a></li><li><a href="/docs/stop-agents">Stop an agent</a></li><li><a href="/docs/slack">Approve in Slack</a></li><li><a href="/docs/audit">Audit ledger and reports</a></li><li><a href="/docs/exposure" class="on" aria-current="page">Whose data an agent touched</a></li><li><a href="/docs/ci">Use Lokra in CI</a></li></ul><p>Lokra Cloud</p><ul><li><a href="/docs/cloud">Lokra Cloud</a></li><li><a href="/docs/cloud-gates">Connect a gate</a></li><li><a href="/docs/cloud-alerts">Approve from your phone</a></li><li><a href="/docs/cloud-team">Team and roles</a></li><li><a href="/docs/cloud-activity">Activity and export</a></li><li><a href="/docs/cloud-billing">Plans and billing</a></li></ul><p>Reference</p><ul><li><a href="/docs/cli">CLI reference</a></li><li><a href="/docs/policy-reference">Policy file reference</a></li><li><a href="/docs/mcp-tools">MCP tools reference</a></li><li><a href="/docs/environment">Environment variables</a></li><li><a href="/docs/security-model">Security model</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li></ul></nav>
+  </aside>
+  <main class="docs-main">
+    <p class="docs-eyebrow">Running agents</p>
+    <h1>Whose data an agent touched</h1>
+    <p class="docs-lede">Find which customers and records an agent read or changed, for an incident, a customer&#x27;s question or a breach assessment, from the signed audit ledger.</p>
+    <div class="docs-body">
+<p>When something goes wrong, such as a leaked token, an agent that did something odd, or a customer asking whether your AI saw their data, the first question is whose data was involved. <code>lokra exposure</code> answers it from the <a href="/docs/audit">signed audit ledger</a>, and checks the ledger has not been edited before it does.</p>
+<h2 id="ask-the-question">Ask the question<a class="anchor" href="#ask-the-question" title="Permanent link">#</a></h2>
+<p>Everything one leaked token did, given the token or its id:</p>
+<div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>lokra<span class="t-w"> </span>exposure<span class="t-w"> </span>--token<span class="t-w"> </span>lokra1.eyJhZ2VudCI6…
+</code></pre></div>
+
+<p>Everything one agent did in a week:</p>
+<div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>lokra<span class="t-w"> </span>exposure<span class="t-w"> </span>--agent<span class="t-w"> </span>support-bot<span class="t-w"> </span>--since<span class="t-w"> </span><span class="t-m">2026</span>-11-20<span class="t-w"> </span>--until<span class="t-w"> </span><span class="t-m">2026</span>-11-27
+</code></pre></div>
+
+<p>Everything that could have touched one customer's rows, when that customer asks:</p>
+<div class="hl" data-lang="bash"><div class="code-head"><span>Terminal</span></div><pre><span></span><code>lokra<span class="t-w"> </span>exposure<span class="t-w"> </span>--rows<span class="t-w"> </span><span class="t-m">42</span>
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>What it limits the report to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--agent</code></td>
+<td>One agent.</td>
+</tr>
+<tr>
+<td><code>--since</code>, <code>--until</code></td>
+<td>A window, as a date such as <code>2026-11-20</code> or a time such as <code>2026-11-20T09:00</code>, in local time. A date alone as <code>--until</code> includes that whole day.</td>
+</tr>
+<tr>
+<td><code>--token</code></td>
+<td>One token, by the token itself or its id.</td>
+</tr>
+<tr>
+<td><code>--user</code></td>
+<td>Requests on behalf of one person: the user on a login token, or <code>--on-behalf-of</code> on a Lokra token.</td>
+</tr>
+<tr>
+<td><code>--rows</code></td>
+<td>Requests that could touch one value of a row lock column, such as one account id. Agents without a row lock are included, because they could see every account.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>Structured output for your own tools, instead of text.</td>
+</tr>
+</tbody>
+</table>
+<p>You can ask the same questions in the dashboard and in Lokra Cloud; see <a href="#in-the-dashboard-and-lokra-cloud">in the dashboard and Lokra Cloud</a>.</p>
+<h2 id="read-the-report">Read the report<a class="anchor" href="#read-the-report" title="Permanent link">#</a></h2>
+<div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>Whose data was touched
+  agent support-bot · from 20 Nov 2026 00:00 · until 28 Nov 2026 00:00
+  Ledger: verified, 1204 entries
+
+  account_id 42
+    14 reads returned 96 rows from customers, orders · 3 values masked
+    1 proposed write showed it 2 rows
+    1 write changed 2 rows
+    Records: customers id 7, 12, 19
+    Records: orders id 41, 57, 63, 70, 71, 88, 90, 104, 105, 112 and 4 more
+    2 reads did not return the table's primary key, so which records it saw is not known
+    for ann@acme.com, bo@acme.com · by support-bot · 20 Nov 2026 09:12 to 27 Nov 2026 17:40
+
+  account_id 57
+    3 reads returned 11 rows from orders
+    Records: orders id 230, 231, 236
+    for cy@globex.com · by support-bot · 22 Nov 2026 14:03 to 22 Nov 2026 14:05
+
+  Writes that changed rows
+    w_377e8285  27 Nov 2026 17:40  support-bot  orders id 41, 57  approved by dana
+
+  Blocked: 3 (2 refused by the SQL check, 1 refused by the database)
+</code></pre></div>
+
+<p>The report has one section for each set of rows the agent was held to, usually one customer:</p>
+<ul>
+<li><strong>reads</strong> and the rows they returned, the tables read, and how many values were masked on the way out.</li>
+<li><strong>proposed writes</strong> whose <a href="/docs/approvals#the-rows-it-changes">row preview</a> showed the agent rows.</li>
+<li><strong>writes</strong> that ran, and how many rows they changed.</li>
+<li><strong>Records</strong>: the primary keys of the rows it saw or changed.</li>
+<li>who the requests were for, which agents made them, and when.</li>
+</ul>
+<p>Two more sections appear when they apply:</p>
+<ul>
+<li><strong>All rows</strong> lists agents without a row lock. They could see every customer, so any of their reads could include anyone's data.</li>
+<li><strong>Not recorded</strong> lists entries written before Lokra 0.8.5, which did not record whose rows a request was held to.</li>
+</ul>
+<p>Then come the writes that changed rows, with the exact keys, who approved each one, and whether it was <a href="/docs/approvals#undo-a-write">undone</a>. Last, the attempts Lokra blocked, which reached no data.</p>
+<h2 id="how-exact-it-is">How exact it is<a class="anchor" href="#how-exact-it-is" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>How exact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Which customers</td>
+<td>Exact for agents with a <a href="/docs/row-locks">row lock</a>: Postgres held every request to the values in its section.</td>
+</tr>
+<tr>
+<td>Which records were read</td>
+<td>Exact for a read of one table that returns its primary key columns under their own names. Other reads, such as joins, counts or reads without the key, are counted on the "did not return the table's primary key" line.</td>
+</tr>
+<tr>
+<td>Which records were changed</td>
+<td>Exact for every write with a <a href="/docs/approvals#the-rows-it-changes">row preview</a>. Others show only their row count.</td>
+</tr>
+<tr>
+<td>How many rows</td>
+<td>A row read twice is counted twice.</td>
+</tr>
+</tbody>
+</table>
+<p>Keys are <a href="/docs/masking">masked</a> like any other value, so a table keyed by a masked column, such as an email, shows hashed or partial keys. The report covers only what agents did through Lokra. See <a href="/docs/security-model#what-lokra-does-not-protect-against">what Lokra does not protect against</a>.</p>
+<h2 id="in-the-dashboard-and-lokra-cloud">In the dashboard and Lokra Cloud<a class="anchor" href="#in-the-dashboard-and-lokra-cloud" title="Permanent link">#</a></h2>
+<p><code>lokra dashboard</code> has an <strong>Exposure</strong> view with the same filters: agent, dates, customer, person and token. It shows the same report, one card per customer, with each card's records, the writes that changed rows, and a <strong>Download JSON</strong> button. It reads the gate's own ledger, so it verifies the signatures, just as the command does.</p>
+<p><a href="/docs/cloud">Lokra Cloud</a> has an <strong>Exposure</strong> page that does the same across every gate in your organisation. It adds a gate filter, and each card says which gates the customer's data passed through. A few things differ, because Cloud holds a copy of the ledger, not the signing key:</p>
+<ul>
+<li>It checks that consecutive entries from each gate still link by hash, as <a href="/docs/cloud-activity#the-chain-check">Activity</a> does. It cannot check signatures. For a verified answer, run <code>lokra exposure</code> on the gate.</li>
+<li>It covers the history your plan keeps: 7 days on Free and 1 year on Team.</li>
+<li>It reads at most the newest 20,000 matching entries at a time, and says so when there are more. Narrow the dates, agent or gate to see the rest.</li>
+<li>It filters by token id, the one <code>lokra revoke-token</code> prints, not by the token itself.</li>
+<li>It shows customers and counts, not record keys. The keys of the rows an agent read or changed never leave the gate, so the Records lines only appear in the command and the dashboard.</li>
+</ul>
+<h2 id="it-is-only-as-good-as-the-ledger">It is only as good as the ledger<a class="anchor" href="#it-is-only-as-good-as-the-ledger" title="Permanent link">#</a></h2>
+<p>The report verifies the ledger's hash chain and signatures first. If an entry was edited or removed, it says so at the top, and <code>lokra exposure</code> exits with status 1:</p>
+<div class="hl" data-lang="text"><div class="code-head"><span>Output</span></div><pre><span></span><code>WARNING: the ledger does not verify (entry 52: contents were modified); entries from that point on cannot be trusted
+</code></pre></div>
+
+<p>Back up <code>.lokra/ledger.jsonl</code> with the rest of the <a href="/docs/production#where-state-lives">state directory</a>, and connect <a href="/docs/cloud">Lokra Cloud</a> for a copy off the gate.</p>
+<h2 id="for-a-breach-assessment">For a breach assessment<a class="anchor" href="#for-a-breach-assessment" title="Permanent link">#</a></h2>
+<p>Notification rules such as Australia's Notifiable Data Breaches scheme and the GDPR ask you to work out whose information was involved in an incident, and quickly. The report gives you the customers and record keys an agent reached, from a log that shows whether it was tampered with. Look the keys up in your own database to find the people behind them.</p>
+<h2 id="json-output">JSON output<a class="anchor" href="#json-output" title="Permanent link">#</a></h2>
+<p><code>--json</code> returns the same report as data:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>filters</code></td>
+<td>The flags you passed.</td>
+</tr>
+<tr>
+<td><code>ledger</code></td>
+<td><code>verified</code>, <code>entries</code> and the verification <code>message</code>.</td>
+</tr>
+<tr>
+<td><code>scopes</code></td>
+<td>One object per section: <code>scope</code> (a <code>column</code> and <code>values</code>, <code>"all rows"</code> or <code>"not recorded"</code>), <code>reads</code>, <code>rows_read</code>, <code>unkeyed_reads</code>, <code>proposals</code>, <code>rows_shown</code>, <code>writes</code>, <code>rows_changed</code>, <code>masked</code>, <code>tables</code>, <code>records</code> (each table's <code>key</code> and <code>values</code>), <code>agents</code>, <code>people</code>, <code>first</code>, <code>last</code>.</td>
+</tr>
+<tr>
+<td><code>writes</code></td>
+<td>Each write that ran: <code>write_id</code>, <code>ts</code>, <code>agent</code>, <code>on_behalf_of</code>, <code>approved_by</code>, <code>rows</code>, <code>changed</code> and <code>undone_by</code>.</td>
+</tr>
+<tr>
+<td><code>blocked</code></td>
+<td>Counts of blocked attempts by event.</td>
+</tr>
+</tbody>
+</table>
+    </div>
+    <nav class="docs-pager" aria-label="Pages"><a class="prev" href="/docs/audit"><span>Previous</span>Audit ledger and reports</a><a class="next" href="/docs/ci"><span>Next</span>Use Lokra in CI</a></nav>
+    <p class="docs-edit"><a href="https://github.com/lokrahq/lokra/edit/main/site/docs/exposure.md">Edit this page on GitHub</a></p>
+  </main>
+  <aside class="docs-toc"><p>On this page</p><ul><li><a href="#ask-the-question">Ask the question</a></li><li><a href="#read-the-report">Read the report</a></li><li><a href="#how-exact-it-is">How exact it is</a></li><li><a href="#in-the-dashboard-and-lokra-cloud">In the dashboard and Lokra Cloud</a></li><li><a href="#it-is-only-as-good-as-the-ledger">It is only as good as the ledger</a></li><li><a href="#for-a-breach-assessment">For a breach assessment</a></li><li><a href="#json-output">JSON output</a></li></ul></aside>
+</div>
+<footer>
+  <div class="wrap">
+    <span>© 2026 Lokra</span>
+    <nav>
+      <a href="/docs/">Docs</a>
+      <a href="https://github.com/lokrahq/lokra">GitHub</a>
+      <a href="https://github.com/lokrahq/lokra/blob/main/SECURITY.md">Security</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/llm-context">LLM context</a>
+      <a href="mailto:hello@lokra.dev">Contact</a>
+    </nav>
+  </div>
+</footer>
+<script src="/docs/docs.js?v=cd7d792dd7" defer></script>
+</body>
+</html>

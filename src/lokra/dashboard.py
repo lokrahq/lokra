@@ -126,6 +126,22 @@ def writes_payload(cfg: Config, recent: int = 10) -> dict:
             "approval_ttl_seconds": cfg.approval_ttl_seconds}
 
 
+def exposure_payload(cfg: Config, query: str) -> dict:
+    """The exposure report for the dashboard's filters, the same as `lokra exposure`."""
+    from . import tokens
+    from .exposure import build, moment
+    q = {k: v[0].strip() for k, v in parse_qs(query).items() if v and v[0].strip()}
+    token = q.get("token")
+    if token and token.startswith("lokra1."):
+        try:
+            token = tokens.verify(cfg.signing_key(), token, now=0)["jti"]
+        except tokens.TokenError as e:
+            raise ValueError(f"that token is not one this gate signed: {e}") from None
+    since = moment(q["since"]) if q.get("since") else None
+    until = moment(q["until"], end=True) if q.get("until") else None
+    return build(cfg, q.get("agent"), since, until, token, q.get("user"), q.get("rows"))
+
+
 def agents_payload(cfg: Config) -> dict:
     paused = controls.snapshot(cfg)["paused"]
     return {"agents": [{"name": a.name, "description": a.description, "role": a.role,
@@ -398,6 +414,11 @@ def make_handler(cfg: Config, admin_dsn: str):
                 self._json(writes_payload(cfg))
             elif path == "/api/agents":
                 self._json(agents_payload(cfg))
+            elif path == "/api/exposure":
+                try:
+                    self._json(exposure_payload(cfg, parsed.query))
+                except ValueError as e:
+                    self._json({"error": str(e)}, 400)
             elif path == "/api/policy":
                 try:
                     self._json(policy_payload(cfg))

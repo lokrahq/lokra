@@ -115,3 +115,22 @@ def test_the_gate_says_what_it_serves_and_its_cloud_name(cfg, capsys, monkeypatc
     assert "leaves its database login on" in out
     assert 'connected as gate "prod-db"' in out
 
+
+
+def test_row_values_and_record_keys_stay_on_the_gate(cfg):
+    from lokra.gateway import _load_pending
+
+    record = _load_pending(cfg, "w_cafe0001")
+    record["preview"] = {"statement": "update", "table": "orders", "key": ["id"], "columns": ["id", "status"],
+                         "rows": [{"before": ["7", "row-value-before"], "after": ["7", "row-value-after"]}], "total": 2}
+    _save_pending(cfg, record)
+    Ledger(cfg.ledger_path, cfg.signing_key()).append(
+        {"event": "read", "agent": "ops-bot", "rows": 2, "row_scope": {"account_id": ["42"]},
+         "keys": {"table": "orders", "key": ["id"], "values": [["7"], ["9"]]}})
+    cloud = FakeCloud()
+    CloudSync(cfg, "http://cloud.test/", "lkg_x", post=cloud).sync_once()
+    sent = cloud.sent[0]
+    assert "preview" not in sent["writes"][0]
+    last = sent["events"][-1]
+    assert last["row_scope"] == {"account_id": ["42"]} and "keys" not in last and "hash" in last
+    assert "row-value" not in json.dumps(sent) and '["7"]' not in json.dumps(sent)

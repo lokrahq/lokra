@@ -34,6 +34,36 @@ class UndoError(Exception):
     pass
 
 
+_PRIMARY_KEY = """
+SELECT a.attname FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)
+JOIN pg_class c ON c.oid = i.indrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = %s AND c.relname = %s AND i.indisprimary
+ORDER BY array_position(i.indkey::int2[], a.attnum)
+"""
+
+
+def primary_key(conn: psycopg.Connection, table: str) -> list[str]:
+    """The table's primary key columns, or none if Lokra cannot read them."""
+    schema, _, name = table.rpartition(".")
+    try:
+        with _open(conn):
+            return [r[0] for r in conn.execute(_PRIMARY_KEY, (schema or "public", name)).fetchall()]
+    except psycopg.Error:
+        return []
+
+
+def record_keys(table: str, key: list[str], values: list[tuple], masker: Masker) -> dict:
+    """Which records were touched, by primary key, masked like any other value, for the ledger."""
+    masked, _ = masker.mask_rows(key, values)
+    seen, unique = set(), []
+    for row in masked:
+        row = [None if v is None else str(v) for v in row]
+        if tuple(row) not in seen:
+            seen.add(tuple(row))
+            unique.append(row)
+    return {"table": table, "key": key, "values": unique}
+
+
 @dataclass
 class Plan:
     statement: str
@@ -201,6 +231,12 @@ def _pairs(c: Capture) -> list[tuple[dict | None, dict | None]]:
     return sorted(pairs, key=lambda pair: _order(_key(c.plan, pair[1] or pair[0])))
 
 
+def changed_keys(c: Capture, masker: Masker) -> dict:
+    p = c.plan
+    table = p.table if p.schema == "public" else f"{p.schema}.{p.table}"
+    return record_keys(table, p.key, [_key(p, after or before) for before, after in _pairs(c)], masker)
+
+
 def preview(c: Capture, masker: Masker) -> dict:
     """The first rows a write changes, masked, for the people who approve it."""
     pairs = _pairs(c)
@@ -290,7 +326,7 @@ def _match(columns, values: dict) -> tuple[sql.Composable, list]:
     return sql.SQL(" AND ").join(parts), [values[c] for c in columns]
 
 
-def undo(conn: psycopg.Connection, cfg: Config, write_id: str) -> int:
+def undo(conn: psycopg.Connection, cfg: Config, write_id: str) -> tuple[str, list[str], list[tuple]]:
     """Put back the rows an executed write changed, in one transaction. Nothing changes if any of them has been
     changed again since, or a deleted row's key is taken."""
     path = _undo_path(cfg, write_id)
@@ -337,4 +373,5 @@ def undo(conn: psycopg.Connection, cfg: Config, write_id: str) -> int:
         raise UndoError(f"{write_id} was not undone, because a deleted row's key is in use again; "
                         f"nothing was changed") from None
     path.unlink()
-    return len(data["rows"])
+    table = data["table"] if data["schema"] == "public" else f"{data['schema']}.{data['table']}"
+    return table, key, [tuple((row["after"] or row["before"])[k] for k in key) for row in data["rows"]]

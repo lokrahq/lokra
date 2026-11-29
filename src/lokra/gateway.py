@@ -96,9 +96,17 @@ class Gateway:
                 "token_id": claims.get("jti"), "tool": tool}
         if claims.get("purpose"):
             base["purpose"] = claims["purpose"]
-        if claims.get("rows") is not None:
-            base["rows"] = claims["rows"]
+        base["row_scope"] = self._row_scope(agent, claims)
         return base
+
+    @staticmethod
+    def _row_scope(agent: AgentPolicy, claims: dict) -> dict:
+        """The lock column and the values this request was held to, so the ledger can say whose rows it touched.
+        Empty for an agent without a row lock."""
+        if not agent.rows:
+            return {}
+        values = claims.get("rows") if agent.rows.per_request else agent.rows.values
+        return {agent.rows.column: [str(v) for v in values or []]}
 
     def _same_rows(self, record: dict, claims: dict) -> bool:
         """A write proposed for one customer's rows stays invisible to requests for any other's."""
@@ -154,6 +162,7 @@ class Gateway:
                 cur = conn.execute(sql_text, prepare=True)
                 columns = [d.name for d in (cur.description or [])]
                 rows = cur.fetchmany(agent.max_rows + 1)
+                key = changes.primary_key(conn, checked.tables[0]) if len(checked.tables) == 1 else []
                 conn.rollback()
         except psycopg.Error as e:
             raise self._db_error(base, sql_text, e) from None
@@ -162,9 +171,14 @@ class Gateway:
         masked_rows, masked = self.masker.mask_rows(columns, rows)
         result = {"columns": columns, "rows": [[_jsonable(v) for v in r] for r in masked_rows],
                   "row_count": len(rows), "truncated": truncated, "masked": masked}
-        self.ledger.append({**base, "event": "read", "sql": self.masker.scrub_text(sql_text),
-                            "tables": checked.tables, "rows": len(rows), "truncated": truncated,
-                            "masked": masked, "ms": int((time.monotonic() - started) * 1000)})
+        entry = {**base, "event": "read", "sql": self.masker.scrub_text(sql_text), "tables": checked.tables,
+                 "rows": len(rows), "truncated": truncated, "masked": masked,
+                 "ms": int((time.monotonic() - started) * 1000)}
+        if key and all(columns.count(k) == 1 for k in key):
+            at = [columns.index(k) for k in key]
+            entry["keys"] = changes.record_keys(checked.tables[0], key, [tuple(r[i] for i in at) for r in rows],
+                                                self.masker)
+        self.ledger.append(entry)
         return result
 
     def propose_write(self, sql_text: str, reason: str) -> dict:
@@ -195,6 +209,7 @@ class Gateway:
                   "approvals": [], "created_at": time.time(), "token_id": claims.get("jti")}
         if claims.get("rows") is not None:
             record.update(rows=claims["rows"], scope=f"{agent.rows.column} {', '.join(claims['rows'])}")
+        record["row_scope"] = base["row_scope"]
         if preview:
             record["preview"] = preview
         else:
@@ -206,7 +221,8 @@ class Gateway:
         _save_pending(self.cfg, record)
         self.ledger.append({**base, "event": "write_proposed", "write_id": write_id,
                             "sql": self.masker.scrub_text(sql_text), "reason": reason,
-                            "would_affect_rows": would_affect, "warnings": checked.warnings})
+                            "would_affect_rows": would_affect, "warnings": checked.warnings,
+                            **({"preview_rows": len(preview["rows"])} if preview else {})})
         if auto:
             self.ledger.append({**base, "event": "write_approved", "write_id": write_id,
                                 "decided_by": record["approved_by"]})
@@ -292,7 +308,8 @@ class Gateway:
         _save_pending(self.cfg, record)
         self.ledger.append({**base, "event": "write_executed", "write_id": write_id,
                             "approved_by": record.get("approved_by"), "affected_rows": affected,
-                            "undo": bool(captured)})
+                            "undo": bool(captured),
+                            **({"changed": changes.changed_keys(captured, self.masker)} if captured else {})})
         return {"write_id": write_id, **self._describe(record)}
 
 
@@ -333,17 +350,21 @@ def undo_write(cfg: Config, write_id: str, admin_dsn: str, by: str) -> dict:
     ledger = Ledger(cfg.ledger_path, cfg.signing_key())
     entry = {"write_id": write_id, "agent": record["agent"], "on_behalf_of": record.get("on_behalf_of"),
              "decided_by": by}
+    if record.get("row_scope") is not None:
+        entry["row_scope"] = record["row_scope"]
     try:
         with connect(admin_dsn, autocommit=True) as conn:
             ensure_same_database(conn, cfg)
-            restored = changes.undo(conn, cfg, write_id)
+            table, key, values = changes.undo(conn, cfg, write_id)
     except changes.UndoError as e:
         ledger.append({"event": "undo_refused", **entry, "reason": str(e)})
         raise GatewayError(str(e)) from None
     record.update(status="undone", undone_by=by, undone_at=time.time())
     record.pop("undo_until", None)
     _save_pending(cfg, record)
-    ledger.append({"event": "write_undone", **entry, "restored_rows": restored})
+    masker = Masker(cfg.masking_columns, cfg.masking_detectors)
+    ledger.append({"event": "write_undone", **entry, "restored_rows": len(values),
+                   "changed": changes.record_keys(table, key, values, masker)})
     return record
 
 
@@ -359,8 +380,8 @@ def decide(cfg: Config, write_id: str, approve: bool, by: str) -> dict:
         raise GatewayError(f"write {write_id} is already '{record['status']}'")
     entry = {"write_id": write_id, "agent": record["agent"], "on_behalf_of": record.get("on_behalf_of"),
              "decided_by": by}
-    if record.get("rows") is not None:
-        entry["rows"] = record["rows"]
+    if record.get("row_scope") is not None:
+        entry["row_scope"] = record["row_scope"]
     if approve:
         approvals = record.setdefault("approvals", [])
         if any(_person(a["by"]) == _person(by) for a in approvals):

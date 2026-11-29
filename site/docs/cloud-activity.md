@@ -113,6 +113,10 @@ To narrow it, add the same parameters the Activity page uses:
 https://cloud.lokra.dev/api/events/export?format=json&kind=b&from=2026-11-01T00:00:00Z
 ```
 
+## Whose data agents touched
+
+The **Exposure** page turns the same activity into an answer to "whose data did an agent touch?": the customers and records behind every gate's reads and writes, with filters for dates, agent, gate, customer, person and token id. See [whose data an agent touched](/docs/exposure#in-the-dashboard-and-lokra-cloud).
+
 ## How long Cloud keeps activity
 
 | Plan | Cloud keeps |
