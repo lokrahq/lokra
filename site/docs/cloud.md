@@ -16,7 +16,7 @@ Cloud has six pages. On a wide screen they sit in the left rail; on a phone, Inb
 | Activity | The signed ledger from every gate, with filters, a chain check and CSV export. See [Activity and export](/docs/cloud-activity). |
 | Gates | Each connected gate, whether it is live, its Lokra version and agent count. Owners create gate tokens here. See [Connect a gate](/docs/cloud-gates). |
 | Team | Who is in your organisation and their role. Owners invite people here. See [Team and roles](/docs/cloud-team). |
-| Billing | Your plan, this month's usage and the plans on offer. See [Plans and billing](/docs/cloud-billing). |
+| Billing | This month's usage and what the beta includes. See [Beta and limits](/docs/cloud-billing). |
 
 Each request in the Inbox shows the statement and tables, the gate, the agent and who it acts for, the agent's reason, the masked SQL, how many rows the dry run says would change, any warnings, and whether it needs two people. On the keyboard, `J` and `K` move between requests, hold `A` to approve, `D` denies and `P` pauses the agent.
 
@@ -89,4 +89,4 @@ Approving a write does not run it. As with any approval, the agent then runs the
 2. Open **Gates**, name the gate and choose **Create token**.
 3. Run the command Cloud shows next to the gate's `policies.yaml`.
 
-[Connect a gate](/docs/cloud-gates) walks through each step and how to keep `lokra cloud` running. After that, [turn on phone alerts](/docs/cloud-alerts) and [invite your team](/docs/cloud-team). The Free plan needs no card; see [Plans and billing](/docs/cloud-billing).
+[Connect a gate](/docs/cloud-gates) walks through each step and how to keep `lokra cloud` running. After that, [turn on phone alerts](/docs/cloud-alerts) and [invite your team](/docs/cloud-team). Cloud is free during the beta and needs no card; see [Beta and limits](/docs/cloud-billing).

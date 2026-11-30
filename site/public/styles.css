@@ -130,6 +130,11 @@ tbody tr.fresh td { animation: flash 1.4s ease-out; }
 .prose h1 { font-size: 44px; }
 .prose p { color: var(--muted); font-size: 17px; }
 .prose p a { color: var(--fg); }
+.prose h2 { font-size: 22px; margin: 40px 0 8px; }
+.prose ul { padding-left: 20px; }
+.prose li { color: var(--muted); font-size: 17px; margin: 0 0 10px; }
+.prose li a { color: var(--fg); }
+.prose li strong { color: var(--fg); }
 
 footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 30px; padding-bottom: 36px; font-size: 13px; color: var(--muted); }
 footer nav { display: flex; flex-wrap: wrap; gap: 22px; }

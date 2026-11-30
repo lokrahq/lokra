@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "site" / "docs"
 PUBLIC = ROOT / "site" / "public"
 OUT = PUBLIC / "docs"
-SITE_PAGES = ("index", "privacy", "joined", "404", "llm-context")
+SITE_PAGES = ("index", "privacy", "terms", "joined", "404", "llm-context")
 STAMPED = re.compile(r'(href|src)="(/(?:styles\.css|site\.js|demo\.svg|agent-demo\.svg))(?:\?v=[0-9a-f]+)?"')
 SITE = "https://lokra.dev"
 REPO = "https://github.com/lokrahq/lokra"
@@ -241,6 +241,7 @@ def page(slug: str, meta: dict, content: str, tokens: list, titles: dict) -> str
       <a href="{REPO}">GitHub</a>
       <a href="{REPO}/blob/main/SECURITY.md">Security</a>
       <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
       <a href="/llm-context">LLM context</a>
       <a href="mailto:hello@lokra.dev">Contact</a>
     </nav>

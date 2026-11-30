@@ -7,7 +7,7 @@ Everyone in a Lokra Cloud organisation sees the same gates, agents, requests and
 
 ## Your organisation
 
-The first time you sign in to [cloud.lokra.dev](https://cloud.lokra.dev), unless you arrived with an invite, Cloud creates an organisation named after your GitHub username, and makes you its owner. Rename it on the **Team** page. Your organisation and role appear under the Lokra Cloud name in the left rail, such as `Acme Health · owner`. On the Team plan, the plan name follows, such as `Acme Health · owner · Team`.
+The first time you sign in to [cloud.lokra.dev](https://cloud.lokra.dev), unless you arrived with an invite, Cloud creates an organisation named after your GitHub username, and makes you its owner. Rename it on the **Team** page. Your organisation and role appear under the Lokra Cloud name in the left rail, such as `Acme Shop · owner`.
 
 ## Sign in
 
@@ -25,7 +25,7 @@ Everyone signs in with **Continue with GitHub**. Cloud asks GitHub only to read 
 | Create gate tokens and remove gates | Yes | No | No |
 | Invite people, with any role, and cancel invites | Yes | No | No |
 | Remove people and rename the organisation | Yes | No | No |
-| Start a trial, upgrade and manage billing | Yes | No | No |
+| Change the plan and manage billing | Yes | No | No |
 
 The Team page sums it up: owners manage the team, gates and billing, approvers decide on writes and pause agents, and viewers only watch.
 
@@ -92,6 +92,6 @@ When someone decides in Cloud, the gate records it in its signed ledger under th
 
 A write that needs two people needs two different names. One person cannot approve it twice from Cloud. See [Two-person approvals](/docs/cloud-alerts#two-person-approvals).
 
-## No per-seat pricing
+## No limit on people
 
-Every plan includes unlimited people, agents and databases. In the words of the Billing page: more approvers and narrower agents make you safer, so Lokra never charges for them. Plans differ only in how much activity Cloud keeps and for how long. See [Plans and billing](/docs/cloud-billing).
+Cloud includes unlimited people, agents and databases. More approvers and narrower agents make you safer, so Lokra never charges for them. Cloud is free during the beta; see [Beta and limits](/docs/cloud-billing).

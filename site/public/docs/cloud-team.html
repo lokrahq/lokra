@@ -7,7 +7,7 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css?v=3b2d471f93">
+<link rel="stylesheet" href="/styles.css?v=1fa39d2519">
 <link rel="stylesheet" href="/docs/docs.css?v=28ec45fd89">
 <meta name="theme-color" content="#ffffff">
 <title>Team and roles · Lokra docs</title>
@@ -35,7 +35,7 @@
 </header>
 <div class="wrap docs-shell">
   <aside class="docs-side" id="docs-side">
-    <nav class="docs-nav" aria-label="Docs"><p>Getting started</p><ul><li><a href="/docs/">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/install">Install</a></li></ul><p>Self-hosting</p><ul><li><a href="/docs/connect-database">Connect your database</a></li><li><a href="/docs/policies">Write a policy</a></li><li><a href="/docs/masking">Masking</a></li><li><a href="/docs/row-locks">Row locks</a></li><li><a href="/docs/approvals">Approve writes</a></li></ul><p>Running agents</p><ul><li><a href="/docs/connect-clients">Connect AI clients</a></li><li><a href="/docs/customer-agents">Agents for your customers</a></li><li><a href="/docs/production">Run in production</a></li><li><a href="/docs/stop-agents">Stop an agent</a></li><li><a href="/docs/slack">Approve in Slack</a></li><li><a href="/docs/audit">Audit ledger and reports</a></li><li><a href="/docs/exposure">Whose data an agent touched</a></li><li><a href="/docs/ci">Use Lokra in CI</a></li></ul><p>Lokra Cloud</p><ul><li><a href="/docs/cloud">Lokra Cloud</a></li><li><a href="/docs/cloud-gates">Connect a gate</a></li><li><a href="/docs/cloud-alerts">Approve from your phone</a></li><li><a href="/docs/cloud-team" class="on" aria-current="page">Team and roles</a></li><li><a href="/docs/cloud-activity">Activity and export</a></li><li><a href="/docs/cloud-billing">Plans and billing</a></li></ul><p>Reference</p><ul><li><a href="/docs/cli">CLI reference</a></li><li><a href="/docs/policy-reference">Policy file reference</a></li><li><a href="/docs/mcp-tools">MCP tools reference</a></li><li><a href="/docs/environment">Environment variables</a></li><li><a href="/docs/security-model">Security model</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li></ul></nav>
+    <nav class="docs-nav" aria-label="Docs"><p>Getting started</p><ul><li><a href="/docs/">Introduction</a></li><li><a href="/docs/quickstart">Quickstart</a></li><li><a href="/docs/install">Install</a></li></ul><p>Self-hosting</p><ul><li><a href="/docs/connect-database">Connect your database</a></li><li><a href="/docs/policies">Write a policy</a></li><li><a href="/docs/masking">Masking</a></li><li><a href="/docs/row-locks">Row locks</a></li><li><a href="/docs/approvals">Approve writes</a></li></ul><p>Running agents</p><ul><li><a href="/docs/connect-clients">Connect AI clients</a></li><li><a href="/docs/customer-agents">Agents for your customers</a></li><li><a href="/docs/production">Run in production</a></li><li><a href="/docs/stop-agents">Stop an agent</a></li><li><a href="/docs/slack">Approve in Slack</a></li><li><a href="/docs/audit">Audit ledger and reports</a></li><li><a href="/docs/exposure">Whose data an agent touched</a></li><li><a href="/docs/ci">Use Lokra in CI</a></li></ul><p>Lokra Cloud</p><ul><li><a href="/docs/cloud">Lokra Cloud</a></li><li><a href="/docs/cloud-gates">Connect a gate</a></li><li><a href="/docs/cloud-alerts">Approve from your phone</a></li><li><a href="/docs/cloud-team" class="on" aria-current="page">Team and roles</a></li><li><a href="/docs/cloud-activity">Activity and export</a></li><li><a href="/docs/cloud-billing">Beta and limits</a></li></ul><p>Reference</p><ul><li><a href="/docs/cli">CLI reference</a></li><li><a href="/docs/policy-reference">Policy file reference</a></li><li><a href="/docs/mcp-tools">MCP tools reference</a></li><li><a href="/docs/environment">Environment variables</a></li><li><a href="/docs/security-model">Security model</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li></ul></nav>
   </aside>
   <main class="docs-main">
     <p class="docs-eyebrow">Lokra Cloud</p>
@@ -44,7 +44,7 @@
     <div class="docs-body">
 <p>Everyone in a Lokra Cloud organisation sees the same gates, agents, requests and activity. What they can change depends on their role: owner, approver or viewer. One person signs up and creates the organisation, then invites the rest with an invite link or by name.</p>
 <h2 id="your-organisation">Your organisation<a class="anchor" href="#your-organisation" title="Permanent link">#</a></h2>
-<p>The first time you sign in to <a href="https://cloud.lokra.dev">cloud.lokra.dev</a>, unless you arrived with an invite, Cloud creates an organisation named after your GitHub username, and makes you its owner. Rename it on the <strong>Team</strong> page. Your organisation and role appear under the Lokra Cloud name in the left rail, such as <code>Acme Health · owner</code>. On the Team plan, the plan name follows, such as <code>Acme Health · owner · Team</code>.</p>
+<p>The first time you sign in to <a href="https://cloud.lokra.dev">cloud.lokra.dev</a>, unless you arrived with an invite, Cloud creates an organisation named after your GitHub username, and makes you its owner. Rename it on the <strong>Team</strong> page. Your organisation and role appear under the Lokra Cloud name in the left rail, such as <code>Acme Shop · owner</code>.</p>
 <h2 id="sign-in">Sign in<a class="anchor" href="#sign-in" title="Permanent link">#</a></h2>
 <p>Everyone signs in with <strong>Continue with GitHub</strong>. Cloud asks GitHub only to read your profile (the <code>read:user</code> scope), and keeps your username, your name and your avatar.</p>
 <h2 id="roles">Roles<a class="anchor" href="#roles" title="Permanent link">#</a></h2>
@@ -107,7 +107,7 @@
 <td>No</td>
 </tr>
 <tr>
-<td>Start a trial, upgrade and manage billing</td>
+<td>Change the plan and manage billing</td>
 <td>Yes</td>
 <td>No</td>
 <td>No</td>
@@ -192,13 +192,13 @@
 <h2 id="how-people-appear-in-the-ledger">How people appear in the ledger<a class="anchor" href="#how-people-appear-in-the-ledger" title="Permanent link">#</a></h2>
 <p>When someone decides in Cloud, the gate records it in its signed ledger under their GitHub username followed by <code>(cloud)</code>, such as <code>dana (cloud)</code>. The same name appears on the Agents page for a paused agent (<code>paused by dana (cloud)</code>), in Cloud's Activity page (<code>by dana (cloud)</code>) and in the <code>decided_by</code> column of exports. See <a href="/docs/cloud#how-decisions-come-back">Lokra Cloud</a>.</p>
 <p>A write that needs two people needs two different names. One person cannot approve it twice from Cloud. See <a href="/docs/cloud-alerts#two-person-approvals">Two-person approvals</a>.</p>
-<h2 id="no-per-seat-pricing">No per-seat pricing<a class="anchor" href="#no-per-seat-pricing" title="Permanent link">#</a></h2>
-<p>Every plan includes unlimited people, agents and databases. In the words of the Billing page: more approvers and narrower agents make you safer, so Lokra never charges for them. Plans differ only in how much activity Cloud keeps and for how long. See <a href="/docs/cloud-billing">Plans and billing</a>.</p>
+<h2 id="no-limit-on-people">No limit on people<a class="anchor" href="#no-limit-on-people" title="Permanent link">#</a></h2>
+<p>Cloud includes unlimited people, agents and databases. More approvers and narrower agents make you safer, so Lokra never charges for them. Cloud is free during the beta; see <a href="/docs/cloud-billing">Beta and limits</a>.</p>
     </div>
     <nav class="docs-pager" aria-label="Pages"><a class="prev" href="/docs/cloud-alerts"><span>Previous</span>Approve from your phone</a><a class="next" href="/docs/cloud-activity"><span>Next</span>Activity and export</a></nav>
     <p class="docs-edit"><a href="https://github.com/lokrahq/lokra/edit/main/site/docs/cloud-team.md">Edit this page on GitHub</a></p>
   </main>
-  <aside class="docs-toc"><p>On this page</p><ul><li><a href="#your-organisation">Your organisation</a></li><li><a href="#sign-in">Sign in</a></li><li><a href="#roles">Roles</a></li><li><a href="#invite-with-a-link">Invite with a link</a></li><li><a href="#invite-by-name">Invite by name</a></li><li><a href="#belong-to-more-than-one-organisation">Belong to more than one organisation</a></li><li><a href="#remove-people">Remove people</a></li><li><a href="#how-people-appear-in-the-ledger">How people appear in the ledger</a></li><li><a href="#no-per-seat-pricing">No per-seat pricing</a></li></ul></aside>
+  <aside class="docs-toc"><p>On this page</p><ul><li><a href="#your-organisation">Your organisation</a></li><li><a href="#sign-in">Sign in</a></li><li><a href="#roles">Roles</a></li><li><a href="#invite-with-a-link">Invite with a link</a></li><li><a href="#invite-by-name">Invite by name</a></li><li><a href="#belong-to-more-than-one-organisation">Belong to more than one organisation</a></li><li><a href="#remove-people">Remove people</a></li><li><a href="#how-people-appear-in-the-ledger">How people appear in the ledger</a></li><li><a href="#no-limit-on-people">No limit on people</a></li></ul></aside>
 </div>
 <footer>
   <div class="wrap">
@@ -208,6 +208,7 @@
       <a href="https://github.com/lokrahq/lokra">GitHub</a>
       <a href="https://github.com/lokrahq/lokra/blob/main/SECURITY.md">Security</a>
       <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
       <a href="/llm-context">LLM context</a>
       <a href="mailto:hello@lokra.dev">Contact</a>
     </nav>

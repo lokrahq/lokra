@@ -95,7 +95,7 @@ Keys are [masked](/docs/masking) like any other value, so a table keyed by a mas
 [Lokra Cloud](/docs/cloud) has an **Exposure** page that does the same across every gate in your organisation. It adds a gate filter, and each card says which gates the customer's data passed through. A few things differ, because Cloud holds a copy of the ledger, not the signing key:
 
 - It checks that consecutive entries from each gate still link by hash, as [Activity](/docs/cloud-activity#the-chain-check) does. It cannot check signatures. For a verified answer, run `lokra exposure` on the gate.
-- It covers the history your plan keeps: 7 days on Free and 1 year on Team.
+- It covers the history Cloud keeps: 7 days.
 - It reads at most the newest 20,000 matching entries at a time, and says so when there are more. Narrow the dates, agent or gate to see the rest.
 - It filters by token id, the one `lokra revoke-token` prints, not by the token itself.
 - It shows customers and counts, not record keys. The keys of the rows an agent read or changed never leave the gate, so the Records lines only appear in the command and the dashboard.

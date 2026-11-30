@@ -34,7 +34,7 @@ The [security model](/docs/security-model) explains each layer in detail.
 |---|---|---|
 | What it is | The gate: an MCP server that runs next to your database | A hosted inbox for every gate you run |
 | Where it runs | Your laptop, server or container | cloud.lokra.dev |
-| Licence and price | Apache-2.0, free, no limits | Free plan, then a flat $49 a month for the whole team |
+| Licence and price | Apache-2.0, free, no limits | Free during the beta |
 | Sees your data | Yes, it is the path to your database | Never query results. Only masked SQL, row counts and the ledger |
 
 The gate works on its own. You approve writes in the terminal, a local dashboard or Slack. [Lokra Cloud](/docs/cloud) adds one inbox across gates, phone alerts and team roles.

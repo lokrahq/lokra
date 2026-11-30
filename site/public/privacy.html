@@ -7,7 +7,7 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css?v=3b2d471f93">
+<link rel="stylesheet" href="/styles.css?v=1fa39d2519">
 <meta name="theme-color" content="#ffffff">
 <title>Privacy · Lokra</title>
 <meta name="description" content="What Lokra collects on lokra.dev and why.">
@@ -23,10 +23,27 @@
 </header>
 <main class="wrap prose">
   <h1>Privacy</h1>
+  <p>This page covers lokra.dev and Lokra Cloud at cloud.lokra.dev. The open-source gate runs in your network and sends us nothing unless you connect it to Cloud.</p>
+
+  <h2>lokra.dev</h2>
   <p>This site has no analytics, no cookies and no third-party scripts. Fonts are served from lokra.dev.</p>
-  <p>If you join the waitlist, we store your email address, the date you joined and the country your request came from. We use it only to email you once, when Lokra Cloud opens. We never sell or share it, and we don't send newsletters.</p>
-  <p>The list is stored with Cloudflare, which hosts this site. To see or delete what we hold about you, email <a href="mailto:hello@lokra.dev">hello@lokra.dev</a> and we'll do it within 30 days.</p>
-  <p>Last updated 9 October 2026.</p>
+  <p>If you use the <strong>Talk to us</strong> form, we store your email address, the date you sent it and the country your request came from. We use it only to reply to you about Lokra. We don't send newsletters.</p>
+
+  <h2>Lokra Cloud</h2>
+  <ul>
+    <li><strong>Your account.</strong> You sign in with GitHub. We ask GitHub only to read your profile, and keep your username, name and avatar, plus the organisations you belong to and your role in each. A signed session cookie keeps you signed in for 30 days, and following an invite link sets a cookie that lasts 30 minutes. Cloud sets no other cookies and has no analytics.</li>
+    <li><strong>From your gates.</strong> A connected gate sends its version, its agents' names and settings, the writes waiting for approval, and its audit ledger entries with SQL masked on the gate. It never sends query results, row previews, record keys or credentials. <a href="/docs/cloud">Lokra Cloud</a> lists every field.</li>
+    <li><strong>Decisions and invites.</strong> Who approved, denied, paused or resumed what, and when, and the GitHub usernames you invite.</li>
+    <li><strong>Phone alerts.</strong> If you turn them on, we store your browser's push subscription. Alerts are encrypted end to end, so the push service that delivers them cannot read them.</li>
+  </ul>
+  <p>Cloud is free during the beta and takes no payment details. Activity is kept for 7 days, then deleted.</p>
+
+  <h2>Who else handles it</h2>
+  <p>Cloudflare hosts this site and Lokra Cloud and stores their data. GitHub handles sign-in. We never sell your data or share it with anyone else.</p>
+
+  <h2>Your choices</h2>
+  <p>Remove a gate in Cloud to revoke its token and delete what it sent. To see, export or delete anything else we hold about you, email <a href="mailto:hello@lokra.dev">hello@lokra.dev</a> and we'll do it within 30 days.</p>
+  <p>Last updated 30 November 2026.</p>
 </main>
 <footer>
   <div class="wrap">
@@ -36,6 +53,7 @@
       <a href="https://github.com/lokrahq/lokra">GitHub</a>
       <a href="https://github.com/lokrahq/lokra/blob/main/SECURITY.md">Security</a>
       <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
       <a href="/llm-context">LLM context</a>
       <a href="mailto:hello@lokra.dev">Contact</a>
     </nav>

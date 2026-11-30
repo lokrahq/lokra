@@ -9,7 +9,7 @@ Cloud's copy is for reading and searching. Each gate keeps its complete ledger, 
 
 ## What each row shows
 
-The page header reads `signed ledger from every gate · kept 7 days`, or `kept 1 year` on the Team plan. The table has five columns:
+The page header reads `signed ledger from every gate · kept 7 days`. The table has five columns:
 
 | Column | What it shows |
 | --- | --- |
@@ -52,9 +52,7 @@ The menu next to the filters picks a date range. Dates use your device's time zo
 | --- | --- |
 | Today | Since midnight today. |
 | Last 7 days | Today and the six days before it. |
-| Last 30 days | Today and the 29 days before it. Team plan only. |
-| Last 90 days | Today and the 89 days before it. Team plan only. |
-| All history | Everything your plan keeps: `All history (7 days)` on Free, `All history (1 year)` on Team. |
+| All history | Everything Cloud keeps: `All history (7 days)`. |
 | Custom dates | From and to dates you pick. Both days are included. Leave either one empty for an open end. |
 
 Every range stops at your plan's history. A custom range that starts earlier shows only what Cloud still keeps. See [How long Cloud keeps activity](#how-long-cloud-keeps-activity).
@@ -133,10 +131,10 @@ Deleting a gate's entries in Cloud never touches the gate's own ledger. Removing
 
 ### When Cloud stops copying
 
-Each plan copies a set number of agent actions a month: 25,000 on Free, 1,000,000 on Team. Past that, Cloud stops copying new entries until the month resets or you upgrade, and Activity says so:
+Cloud copies up to 25,000 agent actions a month for each organisation. Past that, it stops copying new entries until the month resets, and Activity says so:
 
 ```text Lokra Cloud
 Cloud has copied this month's 25,000 agent actions on Free. Your gates keep every entry in their own ledgers, and approvals and pauses keep working.
 ```
 
-See [Plans and billing](/docs/cloud-billing#what-happens-over-the-limit).
+See [Beta and limits](/docs/cloud-billing#what-happens-over-the-limit).
